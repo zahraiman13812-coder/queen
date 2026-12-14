@@ -1,0 +1,70 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {productTilt,collectionProgress,tiltTransform} from '../src/app/lib/queen-motion.mjs';
+import {validSiteContent,cleanSiteContent} from '../src/server/validation.mjs';
+const read=path=>readFileSync(path,'utf8');
+
+test('product pointer angles are centered, bounded and safe for invalid or zero-size rectangles',()=>{
+ const rect={left:100,top:200,width:200,height:300};
+ assert.deepEqual(productTilt(200,350,rect),{x:-0,y:0});
+ assert.deepEqual(productTilt(100,200,rect),{x:6,y:-8});
+ assert.deepEqual(productTilt(1000,1000,rect),{x:-6,y:8});
+ assert.deepEqual(productTilt(0,0,{...rect,width:0}),{x:0,y:0});
+ assert.deepEqual(productTilt(NaN,0,rect),{x:0,y:0});
+ assert.match(tiltTransform('scale(0.8)'),/perspective\(1100px\) scale\(0.8\).*rotateX.*rotateY/);
+ assert.doesNotMatch(tiltTransform('none'),/ none /);
+});
+test('scroll progress remains finite, normalized and bounded',()=>{
+ assert.equal(collectionProgress(300,200,800),0);
+ assert.equal(collectionProgress(-500,200,800),1);
+ assert.equal(collectionProgress(1000,200,800),-1);
+ assert.equal(collectionProgress(0,0,800),0);
+ assert.equal(collectionProgress(Infinity,100,800),0);
+});
+test('3D card uses existing animated article and keeps product buying controls, native navigation and mouse-only tilt',()=>{
+ const source=read('src/app/store.tsx'),card=read('src/app/components/queen-tilt-card.tsx');
+ assert.match(source,/<QueenTiltCard className="product reference-product" key=\{x.id\}/);
+ assert.match(source,/<CartPurchaseControl compact productName=\{x.name\}/);
+ assert.match(card,/return <AnimatedCard/);
+ assert.match(card,/pointerType!=='mouse'/);
+ assert.match(card,/prefers-reduced-motion: no-preference/);
+ assert.match(card,/:focus-within/);
+ assert.match(card,/details\[open\]/);
+ assert.match(card,/onPointerCancel=/);
+ assert.match(card,/onFocusCapture=/);
+ assert.doesNotMatch(card,/preventDefault|setPointerCapture|setState/);
+});
+test('collection uses real published products with category fallback, preserves banners and supports stopping motion',()=>{
+ const source=read('src/app/store.tsx'),collection=read('src/app/components/queen-collection-motion.tsx'),css=read('src/app/queen-motion.css');
+ assert.match(source,/visible\('queenMotion'\)&&<QueenCollectionMotion products=\{products\} categories=\{homeCategories\}/);
+ assert.match(source,/activeBanner.desktopImage/);
+ assert.match(collection,/products.filter\(p=>!p.desc.includes/);
+ assert.match(collection,/categories.filter\(c=>c.active!==false\)/);
+ assert.match(collection,/\/product\/\$\{encodeURIComponent\(p.id\)\}/);
+ assert.match(collection,/\/category\/\$\{encodeURIComponent\(c.id\)\}/);
+ assert.match(collection,/data-direction=\{index===0\?'forward':'backward'\}/);
+ assert.match(collection,/aria-pressed=\{paused\}/);
+ assert.match(collection,/document.hidden/);
+ assert.match(collection,/cancelAnimationFrame/);
+ assert.match(collection,/removeEventListener\('scroll'/);
+ assert.match(css,/prefers-reduced-motion:reduce/);
+ assert.match(css,/data-queen-active='true'/);
+ assert.doesNotMatch(collection,/https?:\/\/|Moonbeam|Aceternity UI/);
+});
+test('collection has an independent admin visibility toggle, with no database schema change',()=>{
+ const data={texts:{},images:{},links:{},hiddenSections:['queenMotion'],showBenefits:true};
+ assert.equal(validSiteContent(data),true);
+ assert.deepEqual(cleanSiteContent(data).hiddenSections,['queenMotion']);
+ assert.match(read('src/app/components/admin-workspace.tsx'),/\['queenMotion','نمای متحرک کالکشن'\]/);
+ assert.match(read('src/app/lib/text-pages.ts'),/کالکشن کویین از نگاهی تازه/);
+});
+test('stagger is progressive enhancement, disconnects when revealed, and preserves visible content with reduced motion',()=>{
+ const content=read('src/app/components/queen-animated-content.ts'),css=read('src/app/queen-motion.css');
+ assert.match(content,/useReducedMotion/);
+ assert.match(content,/IntersectionObserver/);
+ assert.match(content,/observer.disconnect\(\)/);
+ assert.match(css,/\[data-queen-reveal\]\[data-queen-revealed='true'\]/);
+ assert.match(css,/animation-delay:\.08s/);
+ assert.match(css,/queen-content-in \.8s/);
+});
