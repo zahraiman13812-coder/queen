@@ -48,7 +48,7 @@ export function QuickView({product,variants,close,add,quantity,adjust,available,
       <strong>{money(product.price)}</strong><p>{product.desc}</p>{!isQueenDemoId(product.id)&&!loading&&!variants.length&&<p role="status">{t("ناموجود")}</p>}
       {variants.length>0&&<><label className="diba-floating-field"><select value={size} onChange={event=>select(event.target.value,color)}>{sizes.map(value=><option key={value}>{value}</option>)}</select><span className="diba-floating-label">{t("سایز")}</span></label>
       <label className="diba-floating-field"><select value={color} onChange={event=>select(size,event.target.value)}>{colors.map(value=><option key={value} value={value}>{t(value)}</option>)}</select><span className="diba-floating-label">{t("رنگ")}</span></label></>}
-      {isQueenDemoId(product.id)?<p className="queen-demo-label">محصول نمایشی؛ خرید غیرفعال است.</p>:<CartPurchaseControl productName={product.name} quantity={quantity(size,color)} available={size&&color?available(size,color):0} loading={loading} onAdd={()=>add(size,color)} onChange={delta=>adjust(size,color,delta)}/>}
+      {isQueenDemoId(product.id)?<p className="queen-demo-label">فعلاً امکان سفارش این محصول وجود ندارد.</p>:<CartPurchaseControl productName={product.name} quantity={quantity(size,color)} available={size&&color?available(size,color):0} loading={loading} onAdd={()=>add(size,color)} onChange={delta=>adjust(size,color,delta)}/>}
       <Link className="outline full" href={`/product/${product.id}?${new URLSearchParams({size,color}).toString()}`} onClick={close}>{t("جزئیات کامل محصول")}</Link>
     </div></div>
   </Modal>;

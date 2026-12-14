@@ -9,8 +9,7 @@ import {validDeliveryMethodId} from '../../../lib/cart-delivery.mjs';
 import {canTestCheckout} from '../../../../server/test-checkout.mjs';
 import {getSeo,saveSeo} from '../../../../server/seo';
 import {visibleCatalog} from '../../../lib/category-visibility.mjs';
-import {publicSiteContent,catalogFallback,isQueenDemoMode} from '../../../../server/storefront';
-import {queenDemoProducts} from '../../../lib/queen-demo.mjs';
+import {publicSiteContent,catalogFallback,isQueenDemoMode,loadStorefront} from '../../../../server/storefront';
 import {isRecord,isUuid,validSiteContent,cleanSiteContent,validProductDetails,validShipping,validRecipient,cleanDelivery,cleanCustomerData} from '../../../../server/validation.mjs';
 import {RequestProblem,readJsonBody,isSameOrigin} from '../../../../server/http';
 import {listMedia,uploadMedia} from '../../../../server/media';
@@ -66,10 +65,10 @@ async function handle(req:NextRequest,{params}:{params:Promise<{action:string[]}
  }
  if(get&&action==='wholesale/packs')return ok({});
  if(get&&action==='contact'){const c=await readDocument<Record<string,unknown>>('store_contact',{});return ok(c.published===true?{published:true,address:c.address||'',google:c.google||'',neshan:c.neshan||'',balad:c.balad||''}:{published:false});}
- if(get&&action==='catalog')return ok(isQueenDemoMode()?queenDemoProducts:await publishedCatalog());
+ if(get&&action==='catalog')return ok(isQueenDemoMode()?(await loadStorefront()).products:await publishedCatalog());
  if(get&&action==='shipping')return ok(await readDocument('shipping_settings',defaultShipping));
  if(get&&action==='content'){const saved=await readDocument<Record<string,unknown>>('content',{});return ok(publicSiteContent(saved));}
- if(get&&action==='stock'){if(isQueenDemoMode())return ok([]);await expirePendingPayments();const ids=new Set((await publishedCatalog()).map(p=>p.id));return ok((await db().query('SELECT product_id,size,color,quantity FROM shop_inventory')).rows.filter(row=>ids.has(row.product_id)));}
+ if(get&&action==='stock'){try{await expirePendingPayments();const ids=new Set((await publishedCatalog()).map(p=>p.id));return ok((await db().query('SELECT product_id,size,color,quantity FROM shop_inventory')).rows.filter(row=>ids.has(row.product_id)));}catch(error){if(isQueenDemoMode())return ok([]);throw error;}}
  if(action==='admin/login'&&!get){const saved=(await db().query("SELECT value FROM shop_documents WHERE key='admin_password_hash'")).rows[0]?.value as string|undefined;const password=process.env.ADMIN_PASSWORD;if(!saved&&(!password||password.length<12))return fail('رمز مدیر هنوز تنظیم نشده است.',503);if(!await loginAttempt('admin'))return fail('تعداد تلاش بیش از حد',429);if(!str(body.password,512)||!(saved?verifyPassword(body.password,saved):!!password&&equal(body.password,password)))return fail('رمز نامعتبر',401);await db().query("DELETE FROM shop_login_limits WHERE key='admin'");await setSession('admin','admin');return ok({ok:true});}
  if(action==='admin/staff-login'&&!get)return fail('ورود مستقل کارکنان غیرفعال است؛ ابتدا با حساب مشتری وارد شوید.',403);
  if(!get&&['customer/otp/request','customer/otp/verify','customer/otp/link-request','customer/otp/link-verify'].includes(action)){const linking=action.includes('link-');const account=linking?await session('customer'):null;if(linking&&!account)return fail('ابتدا وارد حساب شوید.',401);try{if(action.endsWith('request'))return ok(await requestOtp(body.channel,body.identifier,account));const id=await verifyOtp(body.challenge,body.code,account);await setSession('customer',id);return ok({ok:true});}catch(e){if(e instanceof OtpError)return fail(e.message,e.status);throw e;}}
