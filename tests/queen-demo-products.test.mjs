@@ -70,3 +70,10 @@ test('append samples without replacing real products or duplicating entries',()=
  assert.equal(appendQueenDemoProducts(result).length,6);
  assert.deepEqual(result.slice(1),queenDemoProducts);
 });
+
+test('arrivals visibility uses the defined supplemental product list',()=>{
+ const store=read('src/app/store.tsx');
+ assert.match(store,/const extraProducts=products\.filter\(product=>isQueenDemoId\(product.id\)\)/);
+ assert.match(store,/visible\('arrivals'\)\|\|extraProducts.length>0/);
+ assert.doesNotMatch(store,/\bdemoCatalog\b/);
+});
