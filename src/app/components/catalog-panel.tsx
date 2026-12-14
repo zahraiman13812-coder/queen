@@ -14,7 +14,17 @@ import StoreImage from './store-image';
 import ImagePicker from './image-picker';
 import MoneyInput from './money-input';
 import {mergeInitialStock,resolveInitialStock,stockVariantKey,type InitialStock,type InitialStockDraft} from '../lib/initial-stock.mjs';
-import {useState,useEffect} from 'react';import {storeApi} from '../lib/server-api';import Link from 'next/link';import {cats,fieldsFor,editorChartFor,shoeCategories,sizesForInventory,measurementLabels,type Measurement,type CatalogProduct} from '../lib/catalog';import {validProduct} from '../lib/catalog-tools.mjs';
+import {useState,useEffect} from 'react';import {storeApi} from '../lib/server-api';import Link from 'next/link';import {
+  cats,
+  fieldsFor,
+  chartFor,
+  editorChartFor,
+  shoeCategories,
+  sizesForInventory,
+  measurementLabels,
+  type Measurement,
+  type CatalogProduct
+} from '../lib/catalog';import {validProduct} from '../lib/catalog-tools.mjs';
 const blank=():CatalogProduct=>({id:'',cat:cats[0][0],name:'',image:'',price:0,desc:'',old:false});
 const money=(n:number)=>formatFaCurrency(n);
 export function Comparison({products,remove}:{products:CatalogProduct[];remove:(id:string)=>void}){const {t}=useSiteContent();return <AnimatedBox className="panel compare-panel">{!products.length?<p>{""+t("هنوز محصولی انتخاب نشده است.")+" "}<Link href="/shop">{""+t("رفتن به فروشگاه")+""}</Link></p>:<div className="compare-scroll"><table><caption>{""+t("مقایسه حداکثر چهار محصول")+""}</caption><tbody><tr><th scope="row">{""+t("محصول")+""}</th>{products.map(p=><td key={p.id}><Link href={`/product/${p.id}`}><StoreImage src={p.image} alt={p.name}/>{p.name}</Link><button className="outline" onClick={()=>remove(p.id)}>{""+t("حذف")+""}</button></td>)}</tr>{[['قیمت',(p:CatalogProduct)=>money(p.price)],['دسته‌بندی',(p:CatalogProduct)=>cats.find(c=>c[0]===p.cat)?.[1]],['پیشنهاد ویژه',(p:CatalogProduct)=>p.old?'بله':'خیر'],['توضیحات',(p:CatalogProduct)=>p.desc]].map(([label,fn])=><tr key={String(label)}><th scope="row">{String(label)}</th>{products.map(p=><td key={p.id}>{(fn as (p:CatalogProduct)=>string|undefined)(p)}</td>)}</tr>)}</tbody></table></div>}</AnimatedBox>}
