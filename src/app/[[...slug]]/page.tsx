@@ -1,7 +1,7 @@
 import {notFound,redirect} from 'next/navigation';
 import type {Metadata} from 'next';
 import Store from '../store';
-import {loadStorefront,siteOrigin,recognizedRoute,publicTitles,privateTitles,isPublicRoute,isDemoProduct} from '../../server/storefront';
+import {loadStorefront,siteOrigin,recognizedRoute,publicTitles,privateTitles,isPublicRoute,isDemoProduct,isQueenDemoMode} from '../../server/storefront';
 import {availableImage,fallbackImage} from '../lib/available-image';
 import {getSeo} from '../../server/seo';
 import {db} from '../../server/db';
@@ -21,7 +21,7 @@ export async function generateMetadata({params,searchParams}:Props):Promise<Meta
   const pack=wholesaleProduct?snapshot.packs[wholesaleProduct.id]:undefined;
   const displayProduct=product||wholesaleProduct;
   const name=displayProduct?.name||category?.name||(route?publicTitles[route]||privateTitles[route]||'محصول':'فروشگاه کیف و کفش');
-  const seo=!route?await getSeo().catch(()=>null):null;
+  const seo=!route&&!isQueenDemoMode()?await getSeo().catch(()=>null):null;
   const defaultTitle=wholesaleProduct?`${wholesaleProduct.name} | فروش عمده کویین`:!route?'فروشگاه کویین | خرید اینترنتی کیف و کفش کویین':route==='shop'?'فروشگاه کویین | خرید آنلاین کیف و کفش':`${translate(name)} | فروشگاه کویین`;
   const categoryDescription=category?`مدل‌های ${category.name} زنانه کویین، بررسی مشخصات، سایزبندی و قیمت محصولات این دسته.`:undefined;
   const descriptions:Record<string,string>={about:'با فروشگاه کیف و کفش کویین و مجموعه محصولات آن آشنا شوید.',contact:'راه‌های ارتباط با فروشگاه کویین و پیگیری سفارش و پشتیبانی.',faq:'پاسخ به پرسش‌های متداول درباره سفارش، سایزبندی، ارسال و خرید از کویین.',shipping:'راهنمای روش‌ها و شرایط ارسال سفارش‌های فروشگاه کویین.',returns:'راهنمای شرایط بازگشت و تعویض کالا در فروشگاه کویین.',privacy:'سیاست حریم خصوصی و نحوه استفاده از اطلاعات مشتریان کویین.',terms:'شرایط استفاده از فروشگاه اینترنتی کویین و خرید محصولات.','size-guide':'راهنمای اندازه‌گیری و انتخاب سایز کیف و کفش در کویین.',wholesale:'معرفی خرید عمده کیف و کفش و همکاری با فروشگاه کویین.'};
@@ -33,7 +33,7 @@ export async function generateMetadata({params,searchParams}:Props):Promise<Meta
   const canonical=base&&isPublic?new URL(path,base).href:undefined;
   const candidateImage=displayProduct?(snapshot.content.images[displayProduct.image]||displayProduct.image):(snapshot.content.images['/images/queen-logo.png']||'/images/queen-logo.png');
   const image=availableImage(candidateImage)?candidateImage:fallbackImage;
-  const indexable=Boolean(base)&&isPublic&&snapshot.available&&!Object.keys(query).length&&(!displayProduct||!isDemoProduct(displayProduct))&&(!category||snapshot.products.some(item=>item.cat===category.id&&!isDemoProduct(item)));
+  const indexable=!isQueenDemoMode()&&Boolean(base)&&isPublic&&snapshot.available&&!Object.keys(query).length&&(!displayProduct||!isDemoProduct(displayProduct))&&(!category||snapshot.products.some(item=>item.cat===category.id&&!isDemoProduct(item)));
   return {
     title,description,
     ...(!route&&seo?.googleVerification?{verification:{google:seo.googleVerification}}:{}),

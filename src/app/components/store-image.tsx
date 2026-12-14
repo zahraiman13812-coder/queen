@@ -5,6 +5,12 @@ import {useState,type ComponentProps} from 'react';
 import {availableImage,fallbackImage} from '../lib/available-image';
 
 const dimensions:Record<string,[number,number]>={
+  '/images/demo/cognac-tote.webp':[640,640],
+  '/images/demo/quilted-bag.webp':[640,640],
+  '/images/demo/classic-heels.webp':[640,640],
+  '/images/demo/brown-loafers.webp':[640,640],
+  '/images/demo/strappy-sandals.webp':[640,640],
+
   '/images/categories/queen-v3-handbags.webp':[1254,1254],
   '/images/categories/queen-v3-heels.webp':[1254,1254],
   '/images/categories/queen-v3-sneakers.webp':[1254,1254],

@@ -7,6 +7,7 @@ import {RequestProblem} from './http';
 import {cartLineKey,isWholesaleItem,validCartKind,packQuantityValid,type PackMap} from '../app/lib/wholesale-packs.mjs';
 import {readPacks} from './wholesale-stock';
 import {deliveryOptions} from '../app/lib/cart-delivery.mjs';
+import {isQueenDemoId} from '../app/lib/queen-demo.mjs';
 
 export const defaultShipping:ShippingSettings={fee:0,freeAbove:0,description:'',postEnabled:true,pickupEnabled:true,pickupDescription:'',pickupAddress:''};
 export type OrderLine={id:string;name:string;price:number;size:string;color:string;qty:number;kind?:'wholesale';units?:number;packDescription?:string};
@@ -22,6 +23,7 @@ export async function calculateOrder(client:Pick<PoolClient,'query'>,items:unkno
   const packs:PackMap=items.some(item=>isRecord(item)&&isWholesaleItem(item))?await readPacks(client,lock):{};
   for(const item of items){
     if(!isRecord(item)||typeof item.id!=='string'||typeof item.size!=='string'||typeof item.color!=='string'||!validCartKind(item)||!Number.isInteger(item.qty)||Number(item.qty)<1||Number(item.qty)>100)throw new RequestProblem('محصول یا تعداد نامعتبر است.');
+    if(isQueenDemoId(item.id))throw new RequestProblem('محصول نمایشی قابل سفارش نیست.',409);
     const product=products.find(p=>p.id===item.id);
     if(!product||!Number.isSafeInteger(product.price)||product.price<=0||!item.size.trim()||item.size.length>40||!item.color.trim()||item.color.length>60)throw new RequestProblem('محصول، اندازه یا رنگ نامعتبر است.');
     const wholesale=isWholesaleItem(item);

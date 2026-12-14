@@ -46,7 +46,7 @@ export async function startTestServer({mode = 'production', mockBlu=false, port:
   const baseURL = `http://127.0.0.1:${port}`;
   const secret = randomBytes(48).toString('base64url');
   const password = randomBytes(24).toString('base64url');
-  const env = {...process.env, NODE_ENV: mode, DATABASE_URL: `postgresql://postgres:postgres@${socket.getServerConn()}/postgres`, SESSION_SECRET: secret, ADMIN_PASSWORD: password, SITE_URL: baseURL, NEXT_TELEMETRY_DISABLED: '1', MELIPAYAMAK_API_KEY: '', MELIPAYAMAK_BODY_ID: '', INTERNAL_CHECKOUT_TESTS:'true', TEST_CHECKOUT_ENABLED: 'true', ALLOW_PUBLIC_TEST_CHECKOUT: 'true'};
+  const env = {...process.env, NODE_ENV: mode, QUEEN_DEMO_MODE: 'false', DATABASE_URL: `postgresql://postgres:postgres@${socket.getServerConn()}/postgres`, SESSION_SECRET: secret, ADMIN_PASSWORD: password, SITE_URL: baseURL, NEXT_TELEMETRY_DISABLED: '1', MELIPAYAMAK_API_KEY: '', MELIPAYAMAK_BODY_ID: '', INTERNAL_CHECKOUT_TESTS:'true', TEST_CHECKOUT_ENABLED: 'true', ALLOW_PUBLIC_TEST_CHECKOUT: 'true'};
   env.BLUPAL_ENABLED=mockBlu?'true':'false';
   env.BLUPAL_API_KEY=mockBlu?'blu_test_fixture':'';
   if(mockBlu){env.NODE_TLS_REJECT_UNAUTHORIZED='1';env.TEST_CHECKOUT_ENABLED='false';}

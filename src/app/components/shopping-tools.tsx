@@ -18,6 +18,7 @@ import {Search,Maximize2} from 'lucide-react';
 import {matchesProduct} from '../lib/shopping.mjs';
 import {fieldsFor,chartFor,measurementLabels,type CatalogProduct} from '../lib/catalog';
 import {chooseVariant,variantSizes,variantColors,type StockRow} from '../lib/variants.mjs';
+import {isQueenDemoId} from '../lib/queen-demo.mjs';
 export type Product={id:string;cat:string;name:string;image:string;price:number;desc:string;images?:string[]};
 const money=(n:number)=>formatFaCurrency(n);
 export function Modal({title,close,children}:{title:string;close:()=>void;children:ReactNode}){const {t}=useSiteContent();return <Dialog onClose={close}><DialogHeader><DialogTitle>{t(title)}</DialogTitle><DialogClose label={t('بستن')}/></DialogHeader><DialogContent>{children}</DialogContent></Dialog>}
@@ -44,10 +45,10 @@ export function QuickView({product,variants,close,add,quantity,adjust,available,
   return <Modal title={t("مشاهده سریع محصول")} close={close}>
     <div className="quick-grid"><Gallery product={product}/><div className="form">
       <h3><TextRoll>{product.name}</TextRoll></h3>
-      <strong>{money(product.price)}</strong><p>{product.desc}</p>{!loading&&!variants.length&&<p role="status">{t("ناموجود")}</p>}
+      <strong>{money(product.price)}</strong><p>{product.desc}</p>{!isQueenDemoId(product.id)&&!loading&&!variants.length&&<p role="status">{t("ناموجود")}</p>}
       {variants.length>0&&<><label className="diba-floating-field"><select value={size} onChange={event=>select(event.target.value,color)}>{sizes.map(value=><option key={value}>{value}</option>)}</select><span className="diba-floating-label">{t("سایز")}</span></label>
       <label className="diba-floating-field"><select value={color} onChange={event=>select(size,event.target.value)}>{colors.map(value=><option key={value} value={value}>{t(value)}</option>)}</select><span className="diba-floating-label">{t("رنگ")}</span></label></>}
-      <CartPurchaseControl productName={product.name} quantity={quantity(size,color)} available={size&&color?available(size,color):0} loading={loading} onAdd={()=>add(size,color)} onChange={delta=>adjust(size,color,delta)}/>
+      {isQueenDemoId(product.id)?<p className="queen-demo-label">محصول نمایشی؛ خرید غیرفعال است.</p>:<CartPurchaseControl productName={product.name} quantity={quantity(size,color)} available={size&&color?available(size,color):0} loading={loading} onAdd={()=>add(size,color)} onChange={delta=>adjust(size,color,delta)}/>}
       <Link className="outline full" href={`/product/${product.id}?${new URLSearchParams({size,color}).toString()}`} onClick={close}>{t("جزئیات کامل محصول")}</Link>
     </div></div>
   </Modal>;

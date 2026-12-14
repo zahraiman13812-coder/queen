@@ -7,6 +7,8 @@ import type {SiteContent} from '../app/components/site-content';
 import {defaultTheme,normalizeSiteTheme} from '../app/lib/site-theme';
 import {type PackMap} from '../app/lib/wholesale-packs.mjs';
 import {getSiteBanners} from '../app/lib/site-banners';
+import {queenDemoEnabled,queenDemoProducts,isQueenDemoId} from '../app/lib/queen-demo.mjs';
+export const isQueenDemoMode=()=>queenDemoEnabled(process.env.QUEEN_DEMO_MODE);
 
 const defaultContent:SiteContent={texts:{},images:{},links:{},pageTexts:{},showBenefits:true,hiddenSections:[],theme:defaultTheme};
 /** Resolve legacy hero overrides before dropping obsolete navigation link fields. */
@@ -15,8 +17,10 @@ export function publicSiteContent(saved:Record<string,unknown>):SiteContent{
   return {...defaultContent,...cleanSiteContent(saved),categoryItems:fixedCategories(Array.isArray(saved.categoryItems)?saved.categoryItems:undefined),banners:getSiteBanners(legacySource),theme:normalizeSiteTheme(isRecord(saved.theme)?saved.theme:undefined)} as SiteContent;
 }
 export function catalogFallback():CatalogProduct[]{return process.env.NODE_ENV==='production'?[]:defaultProducts;}
-export function isDemoProduct(product:CatalogProduct){return product.desc.includes('تصویر و مشخصات این محصول نمایشی است.');}
+export function isDemoProduct(product:CatalogProduct){return isQueenDemoId(product.id)||product.desc.includes('تصویر و مشخصات این محصول نمایشی است.');}
 export const loadStorefront=cache(async()=>{
+  // Demo display is independent of Neon; management still reads the real database.
+  if(isQueenDemoMode())return {products:queenDemoProducts,content:publicSiteContent({}),categories:fixedCategories(),packs:{} as PackMap,available:true};
   try{
     const [products,saved]=await Promise.all([
       readDocument<CatalogProduct[]>('catalog',catalogFallback()),

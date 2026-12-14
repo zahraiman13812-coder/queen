@@ -1,9 +1,9 @@
 import type {MetadataRoute} from 'next';
-import {loadStorefront,siteOrigin,publicTitles,isDemoProduct} from '../server/storefront';
+import {loadStorefront,siteOrigin,publicTitles,isDemoProduct,isQueenDemoMode} from '../server/storefront';
 export const dynamic='force-dynamic';
 export default async function sitemap():Promise<MetadataRoute.Sitemap>{
   const base=siteOrigin();
-  if(!base)return [];
+  if(!base||isQueenDemoMode())return [];
   const snapshot=await loadStorefront();
   if(!snapshot.available)return [];
   const realProducts=snapshot.products.filter(product=>!isDemoProduct(product));
