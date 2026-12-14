@@ -45,7 +45,7 @@ export function validSiteContent(body) {
   if (body.shopMaxPrice !== undefined && (!Number.isSafeInteger(body.shopMaxPrice) || body.shopMaxPrice < 1 || body.shopMaxPrice > 1000000000000)) return false;
   for (const key of ['specialMode','arrivalsMode']) if (body[key] !== undefined && !['auto','manual'].includes(body[key])) return false;
   for (const key of ['specialProductIds','arrivalProductIds']) if (body[key] !== undefined && (!Array.isArray(body[key]) || body[key].length > 2000 || !body[key].every(id => boundedText(id,100,true)))) return false;
-  const sections = ['hero','categories','wholesale','special','arrivals','looks','brand'];
+  const sections = ['hero','categories','wholesale','special','arrivals','looks','brand','queenMotion'];
   if (!Array.isArray(body.hiddenSections) || body.hiddenSections.length > sections.length || !body.hiddenSections.every(key => sections.includes(key)) || typeof body.showBenefits !== 'boolean') return false;
   if (body.theme !== undefined && (!isRecord(body.theme) || !['primary','accent','background','text'].every(key=>typeof body.theme[key] === 'string' && /^#[0-9a-f]{6}$/i.test(body.theme[key])) || (body.theme.line !== undefined && (typeof body.theme.line !== 'string'||!/^#[0-9a-f]{6}$/i.test(body.theme.line))) || !Number.isInteger(body.theme.buttonRadius) || body.theme.buttonRadius < 0 || body.theme.buttonRadius > 32 || !['outline','filled'].includes(body.theme.iconStyle))) return false;
   return true;

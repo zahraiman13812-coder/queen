@@ -42,7 +42,7 @@ const adminGroups=[
   {label:'کارکنان و دسترسی‌ها',ids:['staff']},
 ];
 const tabIcons={dashboard:LayoutDashboard,products:Package,'add-product':Package,categories:Package,merchandising:Package,orders:ShoppingBag,texts:FileText,banners:Images,links:Link2,contact:Settings,customers:Users,reviews:MessageSquare,'support-chat':MessageSquare,security:Settings,staff:Users};
-const sections=[['hero','بنر اصلی'],['categories','دسته‌بندی‌ها'],['special','تخفیف‌های ویژه'],['arrivals','تازه‌ها']];
+const sections=[['hero','بنر اصلی'],['categories','دسته‌بندی‌ها'],['queenMotion','نمای متحرک کالکشن'],['special','تخفیف‌های ویژه'],['arrivals','تازه‌ها']];
 const defaultCategories=fixedCategories();
 const socialNetworks=[['instagram','اینستاگرام','https://www.instagram.com/your-shop'],['rubika','روبیکا','https://rubika.ir/your-shop']] as const;
 const editableTextPages=textPages.filter(item=>!['payment','wholesale'].includes(item.id));
