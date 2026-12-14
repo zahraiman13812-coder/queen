@@ -39,10 +39,21 @@ test('demo-only products cannot enter checkout; cards and quick view remain disp
  assert.match(store,/isQueenDemoId\(x.id\)\?<div className="product-card-purchase queen-demo-card"/);
  assert.match(store,/!demoCatalog&&settings.arrivalsMode==='manual'/);
  assert.match(read('src/app/components/shopping-tools.tsx'),/isQueenDemoId\(product.id\)\?<p className="queen-demo-label"/);
- assert.match(read('src/app/components/queen-collection-motion.tsx'),/\|\|isQueenDemoId\(p.id\)/);
 });
 test('demo mode does not advertise fictitious inventory to search engines',()=>{
  assert.match(read('src/app/[[...slug]]/page.tsx'),/const indexable=!isQueenDemoMode\(\)/);
  assert.match(read('src/app/sitemap.ts'),/if\(!base\|\|isQueenDemoMode\(\)\)return \[\]/);
  assert.match(read('src/server/storefront.ts'),/isQueenDemoId\(product.id\)\|\|product.desc.includes/);
+});
+
+test('demo presentation restores the category parallax gallery without adding a notice above the hero',()=>{
+ const store=read('src/app/store.tsx'),collection=read('src/app/components/queen-collection-motion.tsx');
+ assert.match(collection,/products\.filter\(p=>!p\.desc\.includes\([^)]*\)&&!isQueenDemoId\(p\.id\)\)/);
+ assert.match(collection,/actual\.length\?actual\.map[\s\S]*?:categories\.filter\(c=>c\.active!==false\)\.slice\(0,6\)/);
+ assert.ok(queenDemoProducts.every(product=>isQueenDemoId(product.id)));
+ assert.match(collection,/<QueenFloatingBag\/>/);
+ assert.match(store,/<h1 className="storefront-heading">[\s\S]*?<\/h1>\{visible\('hero'\)&&activeBanner&&<section className="hero"/);
+ assert.doesNotMatch(store,/queen-demo-notice/);
+ assert.doesNotMatch(read('src/app/storefront-cards.css'),/\.queen-demo-notice/);
+ assert.match(store,/queen-demo-label/);
 });
