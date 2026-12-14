@@ -35,14 +35,14 @@ test('3D card uses existing animated article and keeps product buying controls, 
  assert.match(card,/onFocusCapture=/);
  assert.doesNotMatch(card,/preventDefault|setPointerCapture|setState/);
 });
-test('collection uses real published products without category fallback, preserves banners and supports stopping motion',()=>{
+test('collection uses real published products with category fallback, preserves banners and supports stopping motion',()=>{
  const source=read('src/app/store.tsx'),collection=read('src/app/components/queen-collection-motion.tsx'),css=read('src/app/queen-motion.css');
- assert.match(source,/visible\('queenMotion'\)&&<QueenCollectionMotion products=\{products\}\//);
+ assert.match(source,/visible\('queenMotion'\)&&<QueenCollectionMotion products=\{products\} categories=\{homeCategories\}/);
  assert.match(source,/activeBanner.desktopImage/);
  assert.match(collection,/products.filter\(p=>!p.desc.includes/);
- assert.doesNotMatch(collection,/categories\.filter|HomeCategory/);
+ assert.match(collection,/categories.filter\(c=>c.active!==false\)/);
  assert.match(collection,/\/product\/\$\{encodeURIComponent\(p.id\)\}/);
- assert.doesNotMatch(collection,/\/category\//);
+ assert.match(collection,/\/category\/\$\{encodeURIComponent\(c.id\)\}/);
  assert.match(collection,/data-direction=\{index===0\?'forward':'backward'\}/);
  assert.match(collection,/aria-pressed=\{paused\}/);
  assert.match(collection,/document.hidden/);
@@ -67,4 +67,14 @@ test('stagger is progressive enhancement, disconnects when revealed, and preserv
  assert.match(css,/\[data-queen-reveal\]\[data-queen-revealed='true'\]/);
  assert.match(css,/animation-delay:\.08s/);
  assert.match(css,/queen-content-in \.8s/);
+});
+
+ test('only the standalone category row above the floating bag is removed; the collection remains intact',()=>{
+ const store=read('src/app/store.tsx'),collection=read('src/app/components/queen-collection-motion.tsx');
+ assert.doesNotMatch(store,/categories-section|queen-category-grid|visible\('categories'\)/);
+ assert.match(store,/<\/section>}\{visible\('queenMotion'\)&&<QueenCollectionMotion products=\{products\} categories=\{homeCategories\}\/>}/);
+ assert.match(collection,/<QueenFloatingBag\/>/);
+ assert.match(collection,/queen-parallax-gallery/);
+ assert.match(collection,/categories.filter\(c=>c.active!==false\)/);
+ assert.ok(collection.indexOf('<QueenFloatingBag/>')<collection.indexOf('className="queen-parallax-gallery"'));
 });
