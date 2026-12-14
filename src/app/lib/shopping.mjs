@@ -5,7 +5,7 @@ export function matchesProduct(name,query){return normalize(query).split(' ').ev
 /** @param {string} cat */
 export function outfitCategories(cat){
   const groups={
-    handbags:['heels','flats','sandals'], 'shoulder-bags':['sneakers','flats','boots'], 'crossbody-bags':['sneakers','sandals','boots'], backpacks:['sneakers','boots'], wallets:['handbags','shoulder-bags'], sneakers:['crossbody-bags','backpacks'], heels:['handbags','wallets'], flats:['handbags','shoulder-bags'], boots:['shoulder-bags','crossbody-bags'], sandals:['crossbody-bags','handbags'],
+    handbags:['heels','sneakers','sandals','boots','ankle-boots','vans'], 'shoulder-bags':['sneakers','flats','boots'], 'crossbody-bags':['sneakers','sandals','boots'], backpacks:['sneakers','boots'], wallets:['handbags','shoulder-bags'], sneakers:['handbags','vans'], heels:['handbags','sandals'], flats:['handbags','shoulder-bags'], boots:['handbags','ankle-boots'], 'ankle-boots':['handbags','boots'], vans:['handbags','sneakers'], sandals:['handbags','heels'],
     accessories:['manto','kat','shomiz'],
     socks:['homewear','jeans','winter'],
     'leather-coat':['fabric-pants','top','kat'],

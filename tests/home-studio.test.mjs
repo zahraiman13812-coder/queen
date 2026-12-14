@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(path,'utf8');
 
-test('homepage has a style studio and product rails without recent-item tracking',()=>{
+test('homepage removes the style studio and retains product rails without recent-item tracking',()=>{
   const source=read('src/app/store.tsx');
-  assert.match(source,/<StyleBuilder products=/);
+  assert.doesNotMatch(source,/<StyleBuilder|<QueenBranches|wholesale-home|brand-strip/);
   assert.doesNotMatch(source,/<StyleGallery|محصولات اخیراً بازدیدشده|setRecent|recordVisit/);
-  assert.match(source,/categoriesRef=useRef/);
+  assert.match(source,/queen-category-grid/);
   assert.match(source,/arrivalsRef=useRef/);
   assert.match(source,/special-products arrivals-products/);
   assert.doesNotMatch(source,/localStorage.setItem\('dibaroj-recent'/);
@@ -24,13 +24,13 @@ test('studio uses actual in-stock size and color combinations, retaining failed 
   assert.match(source,/<MoneyInput/);
 });
 
-test('homepage category rail remains manual and configurable with inline image selection',()=>{
+test('homepage shows seven fixed categories in a grid with editable images',()=>{
   const store=read('src/app/store.tsx');
   const admin=read('src/app/components/admin-workspace.tsx');
   assert.match(store,/homeCategories\.map/);
-  assert.match(store,/scrollBy\(/);
+  assert.doesNotMatch(store,/category-arrow|categoriesRef/);
   assert.match(admin,/tab==='categories'/);
-  assert.match(admin,/افزودن دسته‌بندی/);
+  assert.doesNotMatch(admin,/افزودن دسته‌بندی/);assert.match(admin,/fixedCategories/);
   assert.match(admin,/<ImagePicker/);
   assert.match(admin,/tab==='merchandising'/);
   assert.match(read('src/app/api/store/[...action]/route.ts'),/allowedCategories/);

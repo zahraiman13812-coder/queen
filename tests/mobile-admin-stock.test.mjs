@@ -28,10 +28,10 @@ test('initial stock editing replaces only the chosen row and rejects collisions'
  assert.equal(mergeInitialStock(rows,{...draft,size:'۳۸'},sizes,key),null);
  assert.equal(resolveInitialStock(rows,empty,sizes,key),null);
 });
-test('mobile admin uses a native drawer and the same role-filtered navigation; social links precede style studio',()=>{
+test('mobile admin uses a native drawer and the same role-filtered navigation; social links remain while removed sections stay absent',()=>{
  const admin=read('src/app/components/admin-workspace.tsx'),css=read('src/app/components/admin-content.css'),home=read('src/app/store.tsx');
  assert.match(admin,/visibleGroups\.map/);assert.equal((admin.match(/\{navigation\}/g)||[]).length,2);
  assert.match(admin,/showModal\(\)/);assert.match(admin,/aria-expanded=\{menuOpen\}/);assert.doesNotMatch(admin,/<select aria-label="انتخاب بخش مدیریت"/);
  assert.match(css,/\.admin-mobile-drawer nav\.admin-nav-groups\{display:grid!important/);
- assert.match(home,/<HomeSocialLinks\/>\{visible\('looks'\)&&<StyleBuilder/);assert.match(home,/wholesale-feature-cta" href="\/wholesale"/);
+ assert.match(home,/<HomeSocialLinks\/>/);assert.doesNotMatch(home,/<StyleBuilder|wholesale-feature-cta|<QueenBranches/);
 });

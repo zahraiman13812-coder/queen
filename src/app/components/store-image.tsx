@@ -5,14 +5,21 @@ import {useState,type ComponentProps} from 'react';
 import {availableImage,fallbackImage} from '../lib/available-image';
 
 const dimensions:Record<string,[number,number]>={
+  '/images/categories/queen-v3-handbags.webp':[1254,1254],
+  '/images/categories/queen-v3-heels.webp':[1254,1254],
+  '/images/categories/queen-v3-sneakers.webp':[1254,1254],
+  '/images/categories/queen-v3-boots.webp':[1254,1254],
+  '/images/categories/queen-v3-ankle-boots.webp':[1254,1254],
+  '/images/categories/queen-v3-vans.webp':[1254,1254],
+  '/images/categories/queen-v3-sandals.webp':[1254,1254],
   '/images/maps/balad.webp':[240,240],
   '/images/maps/google-maps.webp':[240,240],
   '/images/maps/neshan.webp':[240,240],
 
-  '/images/banners/hero-always-chic.webp':[1600,700],
-  '/images/banners/hero-clothing-accessories.webp':[1600,700],
+  '/images/banners/hero-always-chic.webp':[2048,728],
+  '/images/banners/hero-clothing-accessories.webp':[2048,728],
   '/images/banners/hero-new-arrivals.webp':[1600,700],
-  '/images/banners/hero-your-style.webp':[1600,700],
+  '/images/banners/hero-your-style.webp':[2048,728],
   '/images/banners/desktop-special.webp':[1600,700],
   '/images/banners/desktop-winter.webp':[1600,700],
   '/images/banners/desktop-sale.webp':[1600,700],
@@ -52,6 +59,6 @@ function ResolvedImage({actual,original,alt,sizes,style,...props}:Omit<Props,'sr
   const [failed,setFailed]=useState(false);
   const image=failed?fallbackImage:actual;
   const missing=image===fallbackImage&&original!==fallbackImage;
-  const [width,height]=image.startsWith('/images/categories/')?[600,600]:image.startsWith('/images/banners/')?[1600,700]:dimensions[image]??dimensions[original]??[800,1000];
+  const [width,height]=dimensions[image]??(image.startsWith('/images/categories/')?[600,600]:image.startsWith('/images/banners/')?[1600,700]:dimensions[original]??[800,1000]);
   return <Image {...props} alt={missing&&alt?`${alt}؛ تصویر اصلی موجود نیست`:alt} title={missing?'تصویر اصلی موجود نیست':props.title} src={image} width={width} height={height} sizes={sizes} style={style} unoptimized={image.startsWith('/api/media/')||props.unoptimized} onError={event=>{if(image!==fallbackImage)setFailed(true);props.onError?.(event);}}/>;
 }

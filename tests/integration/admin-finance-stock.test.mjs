@@ -2,7 +2,7 @@ import {after,before,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {startTestServer} from '../helpers/runtime.mjs';
-import {defaultProducts,chartFor,sizesForInventory} from '../../src/app/lib/catalog.ts';
+import {defaultProducts,sizesForInventory,sizesForInventory} from '../../src/app/lib/catalog.ts';
 import {mergeInitialStock,resolveInitialStock} from '../../src/app/lib/initial-stock.mjs';
 let server;
 before(async()=>{server=await startTestServer();},{timeout:180000});
@@ -28,8 +28,8 @@ test('expense CRUD validates Jalali dates and preserves old rows through a repea
  assert.equal((await admin('expenses/delete',{id:created.id})).response.status,200);assert.ok(!(await admin('expenses')).value.some(e=>e.id===created.id));
 });
 test('initial inventory and product creation are atomic and existing stock cannot be overwritten',async()=>{
- const product={...defaultProducts[0],id:'custom-'+randomUUID(),name:'New product'};const size=chartFor(product)[0].size;
- const sizes=chartFor(product).map(row=>row.size);
+ const product={...defaultProducts[0],id:'custom-'+randomUUID(),name:'New product'};const size=sizesForInventory(product)[0];
+ const sizes=sizesForInventory(product);
  const first=mergeInitialStock([],{size,color:'black',quantity:'۲'},sizes);
  const increased=mergeInitialStock(first,{size,color:'black',quantity:'۱'},sizes);
  const inventory=resolveInitialStock(increased,{size,color:'white',quantity:'۵'},sizes);

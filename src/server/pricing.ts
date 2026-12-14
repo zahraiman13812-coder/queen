@@ -14,6 +14,7 @@ export type OrderLine={id:string;name:string;price:number;size:string;color:stri
 /** Shared quote/checkout calculation; never trusts submitted prices or totals. */
 export async function calculateOrder(client:Pick<PoolClient,'query'>,items:unknown,coupon:unknown,lock=false,method:string='post'){
   if(!Array.isArray(items)||items.length<1||items.length>100)throw new RequestProblem('سبد خرید معتبر نیست.');
+  if(items.some(item=>isRecord(item)&&isWholesaleItem(item)))throw new RequestProblem('فروش همکاری غیرفعال است.',410);
   const catalogResult=await client.query("SELECT value FROM shop_documents WHERE key='catalog'"+(lock?' FOR SHARE':''));
   const contentResult=await client.query("SELECT value FROM shop_documents WHERE key='content'"+(lock?' FOR SHARE':''));
   const products=visibleCatalog((catalogResult.rows[0]?.value??catalogFallback()) as CatalogProduct[],contentResult.rows[0]?.value?.categoryItems??[]);

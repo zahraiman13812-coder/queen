@@ -2,13 +2,13 @@ import {before,after,test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {startTestServer} from '../helpers/runtime.mjs';
-import {defaultProducts,chartFor} from '../../src/app/lib/catalog.ts';
+import {defaultProducts,sizesForInventory} from '../../src/app/lib/catalog.ts';
 
 let server;
 before(async()=>{server=await startTestServer();},{timeout:180000});
 after(async()=>{await server?.stop();});
 const product=defaultProducts[0];
-const variant={id:product.id,size:chartFor(product)[0].size,color:'مشکی'};
+const variant={id:product.id,size:sizesForInventory(product)[0],color:'مشکی'};
 const recipient={name:'خریدار تست پرداخت',phone:'00000000000',address:'نشانی آزمایشی؛ ارسال واقعی ندارد.',delivery:{province:'تهران',city:'تهران',kind:'شهر',district:'',postal:'0000000000',unit:'آزمایشی'}};
 const admin=(path,body)=>server.request('/api/store/admin/'+path,{method:body===undefined?'GET':'POST',body,cookie:server.adminCookie});
 const customer=(path,body,cookie=server.customerCookie)=>server.request('/api/store/customer/'+path,{method:body===undefined?'GET':'POST',body,cookie});
@@ -227,44 +227,14 @@ test('banner CRUD preserves ordering and an empty list while rejecting unsafe im
   assert.equal(upgraded.theme.primary,'#542B13');
 });
 
-test('wholesale cart uses server pack price, separate stock and idempotent release',async()=>{
+test('new wholesale checkout and pack edits are rejected without changing inventory',async()=>{
   await seedStock(5);
-  const packItem={id:product.id,kind:'wholesale',size:'جین',color:'بسته همکاری',qty:2,price:1};
-  const packStock=async()=>((await server.request('/api/store/wholesale/packs')).value[product.id].stock);
-  const before=await packStock();
-  const items=[packItem,{...variant,qty:1,price:1}];
-  const quote=await customer('quote',{items});
-  assert.equal(quote.response.status,200,JSON.stringify(quote.value));
-  assert.equal(quote.value.subtotal,1198000*2+product.price);
-  assert.equal(await packStock(),before);
-  assert.equal((await customer('quote',{items:[{...packItem,qty:before+1}]})).response.status,409);
-  assert.equal((await customer('quote',{items:[{...packItem,kind:undefined}]})).response.status,400);
-  const clientRequestId=randomUUID();
-  const payload={items,recipient,clientRequestId};
-  const placed=await customer('order',payload);
-  assert.equal(placed.response.status,200,JSON.stringify(placed.value));
-  const line=placed.value.items.find(item=>item.kind==='wholesale');
-  assert.equal(line.price,1198000);assert.equal(line.units,6);assert.equal(line.qty,2);
-  assert.equal(await packStock(),before-2);assert.equal(await stock(),4);
-  assert.equal((await customer('order',payload)).value.id,placed.value.id);
-  assert.equal(await packStock(),before-2);
-  assert.equal((await pay(placed.value.id,'cancelled')).response.status,200);
-  assert.equal((await pay(placed.value.id,'cancelled')).response.status,200);
-  assert.equal(await packStock(),before);assert.equal(await stock(),5);
-});
-
-test('stale wholesale admin stock cannot overwrite a reserved pack; failed mixed checkout rolls back',async()=>{
-  await seedStock(0);
-  const saved=(await admin('wholesale-packs')).value;
   const item={id:product.id,kind:'wholesale',size:'جین',color:'بسته همکاری',qty:1};
-  const rejected=await customer('order',{items:[item,{...variant,qty:1}],recipient,clientRequestId:randomUUID()});
-  assert.equal(rejected.response.status,409);
-  assert.deepEqual((await admin('wholesale-packs')).value,saved);
-  const created=await customer('order',{items:[item],recipient,clientRequestId:randomUUID()});
-  assert.equal(created.response.status,200,JSON.stringify(created.value));
-  assert.equal((await admin('wholesale-packs',{expected:saved,packs:saved})).response.status,409);
-  assert.equal((await pay(created.value.id,'success')).response.status,200);
-  assert.equal((await admin('wholesale-packs')).value[product.id].stock,saved[product.id].stock-1);
-  assert.equal((await admin('status',{id:created.value.id,status:'لغو شده'})).response.status,200);
-  assert.equal((await admin('wholesale-packs')).value[product.id].stock,saved[product.id].stock);
+  const before=(await admin('wholesale-packs')).value;
+  assert.deepEqual((await server.request('/api/store/wholesale/packs')).value,{});
+  assert.equal((await customer('quote',{items:[item]})).response.status,410);
+  assert.equal((await customer('order',{items:[item,{...variant,qty:1}],recipient,clientRequestId:randomUUID()})).response.status,410);
+  assert.equal((await admin('wholesale-packs',{expected:before,packs:before})).response.status,410);
+  assert.deepEqual((await admin('wholesale-packs')).value,before);
+  assert.equal(await stock(),5);
 });

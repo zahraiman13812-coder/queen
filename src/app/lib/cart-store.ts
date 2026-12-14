@@ -22,7 +22,7 @@ function validItem(value:unknown):value is CartItem{
 export function normalizeCart(value:unknown):CartItem[]{
   if(!Array.isArray(value))return [];
   const items=new Map<string,CartItem>();
-  for(const item of value.slice(0,100).filter(validItem)){
+  for(const item of value.slice(0,100).filter(validItem).filter(item=>item.kind!=='wholesale')){
     const key=cartLineKey(item);
     const previous=items.get(key);
     items.set(key,{id:item.id,size:item.size,color:item.color,...(item.kind==='wholesale'?{kind:'wholesale' as const}:{}),qty:Math.min(100,(previous?.qty||0)+item.qty)});

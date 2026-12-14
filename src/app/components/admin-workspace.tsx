@@ -1,13 +1,12 @@
 'use client';
-import {emptyBranches,normalizeBranches,type Branch} from '../lib/queen-branches.mjs';
 
 import {useEffect,useRef,useState} from 'react';
 import Link from 'next/link';
-import {LayoutDashboard,Package,ShoppingBag,FileText,Link2,Settings,Users,Handshake,MessageSquare,ExternalLink,Images,Menu,X,Bell} from 'lucide-react';
+import {LayoutDashboard,Package,ShoppingBag,FileText,Link2,Settings,Users,MessageSquare,ExternalLink,Images,Menu,X,Bell} from 'lucide-react';
 import {TextRoll} from '@/components/core/text-roll';
 import {AnimatedBackground} from '@/components/core/animated-background';
 import {AnimatedSection,AnimatedCard} from '@/components/core/animated-box';
-import {formatFaCurrency,formatFaNumber} from '@/app/lib/format';
+import {formatFaNumber} from '@/app/lib/format';
 import AdminExtras from './admin-extras';
 import AdminOperations,{operationTabs} from './admin-operations';
 import {AdminCatalog} from './catalog-panel';
@@ -25,37 +24,36 @@ import {textPages,pageImages} from '../lib/text-pages';
 import {isImagePath} from '../lib/media-path';
 import {storeApi} from '../lib/server-api';
 import type {InitialStock} from '../lib/initial-stock.mjs';
-import {cats,type CatalogProduct} from '../lib/catalog';
+import {fixedCategories,type CatalogProduct} from '../lib/catalog';
 import './admin-content.css';
 
 type Customer={email:string;name:string;phone:string;address:string};
-type StoreContact={branches?:Branch[];address:string;published?:boolean;google?:string;neshan?:string;balad?:string};
+type StoreContact={address:string;published?:boolean;google?:string;neshan?:string;balad?:string};
 type Props={role?:'owner'|'products'|'warehouse'|'support'|'site_admin';products:CatalogProduct[];saveProducts:(products:CatalogProduct[],initialStock?:InitialStock[])=>Promise<void>;orders:AdminOrder[];customers:Customer[];ready:boolean;onStatus?:(id:string,status:string)=>void;onDeleted?:(id:string)=>void};
 type Review={id:string;productId:string;name:string;body:string;rating:number;status:'pending'|'approved'|'rejected';createdAt:string};
-type WholesaleRequest={id:string;shop:string;phone:string;city:string;total:number;note:string;lines:{name:string;qty:number;units?:number;size:string;color:string;price?:number}[];createdAt?:string;status?:string};
 
-const tabs=[['dashboard','داشبورد و عملیات'],['products','همه محصولات'],['edit-product','ویرایش محصول'],['add-product','افزودن محصول'],['categories','دسته‌بندی‌ها'],['merchandising','تخفیف ویژه و تازه‌ها'],['orders','مدیریت سفارش‌ها'],['texts','محتوای صفحات'],['banners','بنرهای سایت'],['links','شبکه‌های اجتماعی'],['contact','تنظیمات فروشگاه'],['customers','مشتریان'],['wholesale-packs','مدیریت جین‌های همکاری'],['wholesale','درخواست‌های همکاری'],['reviews','نظرات مشتریان'],['support-chat','پیام‌های پشتیبانی'],['shipping-settings','ارسال و تعرفه‌ها'],['security','امنیت و ظاهر سایت'],['staff','مدیریت دسترسی و کارکنان']];
+const tabs=[['dashboard','داشبورد و عملیات'],['products','همه محصولات'],['edit-product','ویرایش محصول'],['add-product','افزودن محصول'],['categories','دسته‌بندی‌ها'],['merchandising','تخفیف ویژه و تازه‌ها'],['orders','مدیریت سفارش‌ها'],['texts','محتوای صفحات'],['banners','بنرهای سایت'],['links','شبکه‌های اجتماعی'],['contact','تنظیمات فروشگاه'],['customers','مشتریان'],['reviews','نظرات مشتریان'],['support-chat','پیام‌های پشتیبانی'],['shipping-settings','ارسال و تعرفه‌ها'],['security','امنیت و ظاهر سایت'],['staff','مدیریت دسترسی و کارکنان']];
 const adminGroups=[
   {label:'نمای کلی',ids:['dashboard']},
-  {label:'محصولات و انبار',ids:['products','add-product','categories','inventory','merchandising','wholesale-packs']},
-  {label:'سفارش‌ها و مشتریان',ids:['orders','customers','wholesale','reviews','support-chat']},
+  {label:'محصولات و انبار',ids:['products','add-product','categories','inventory','merchandising']},
+  {label:'سفارش‌ها و مشتریان',ids:['orders','customers','reviews','support-chat']},
   {label:'بازاریابی و محتوا',ids:['banners','texts','links','coupons']},
   {label:'مالی و تنظیمات',ids:['expenses','shipping-settings','contact','security']},
   {label:'کارکنان و دسترسی‌ها',ids:['staff']},
 ];
-const tabIcons={dashboard:LayoutDashboard,products:Package,'add-product':Package,categories:Package,merchandising:Package,orders:ShoppingBag,texts:FileText,banners:Images,links:Link2,contact:Settings,customers:Users,wholesale:Handshake,reviews:MessageSquare,'support-chat':MessageSquare,security:Settings,staff:Users};
-const sections=[['hero','بنر اصلی'],['categories','دسته‌بندی‌ها'],['wholesale','فروش به همکار'],['special','تخفیف‌های ویژه'],['arrivals','تازه‌ها'],['looks','استایل خودت رو بساز'],['brand','معرفی برند']];
-const defaultCategories=cats.map(([id,name,file])=>({id,name,image:`/images/categories/${file}`,active:true}));
+const tabIcons={dashboard:LayoutDashboard,products:Package,'add-product':Package,categories:Package,merchandising:Package,orders:ShoppingBag,texts:FileText,banners:Images,links:Link2,contact:Settings,customers:Users,reviews:MessageSquare,'support-chat':MessageSquare,security:Settings,staff:Users};
+const sections=[['hero','بنر اصلی'],['categories','دسته‌بندی‌ها'],['special','تخفیف‌های ویژه'],['arrivals','تازه‌ها']];
+const defaultCategories=fixedCategories();
 const socialNetworks=[['instagram','اینستاگرام','https://www.instagram.com/your-shop'],['rubika','روبیکا','https://rubika.ir/your-shop']] as const;
-const editableTextPages=textPages.filter(item=>item.id!=='payment');
+const editableTextPages=textPages.filter(item=>!['payment','wholesale'].includes(item.id));
 const reviewStatuses={pending:'در انتظار بررسی',approved:'تأییدشده',rejected:'ردشده'};
 
   const roleTabs:Record<'owner'|'products'|'warehouse'|'support'|'site_admin',string[]>={
     owner:[...tabs,...operationTabs].map(([id])=>id),
-    products:['products','add-product','edit-product','categories','merchandising','wholesale-packs','reviews','banners','texts','links','contact','shipping-settings'],
+    products:['products','add-product','edit-product','categories','merchandising','reviews','banners','texts','links','contact','shipping-settings'],
     warehouse:['inventory'],
     site_admin:['orders','customers','products','add-product','edit-product','inventory','reviews','support-chat'],
-    support:['orders','customers','wholesale','reviews','support-chat'],
+    support:['orders','customers','reviews','support-chat'],
   };
 
 export default function AdminWorkspace({role='owner',products,saveProducts,orders,customers,ready,onStatus,onDeleted}:Props){
@@ -89,7 +87,7 @@ export default function AdminWorkspace({role='owner',products,saveProducts,order
     }
     void refresh();return()=>{active=false;window.clearTimeout(timer);};
   },[visibleTabs]);
-  const [reviews,setReviews]=useState<Review[]>([]),[requests,setRequests]=useState<WholesaleRequest[]>([]);
+  const [reviews,setReviews]=useState<Review[]>([]);
   // A background content refresh must not replace unsaved administrator input.
   if(previousContent!==content){
     if(JSON.stringify(draft)===JSON.stringify(previousContent))setDraft(content);
@@ -115,7 +113,7 @@ export default function AdminWorkspace({role='owner',products,saveProducts,order
   },[visibleTabs]);
 
   useEffect(()=>{
-    if(!['contact','reviews','wholesale'].includes(tab))return;
+    if(!['contact','reviews'].includes(tab))return;
     let active=true;
     const timer=window.setTimeout(()=>{
       setLoading(true);
@@ -124,7 +122,6 @@ export default function AdminWorkspace({role='owner',products,saveProducts,order
         storeApi<StoreContact>('admin/contact').then(value=>{if(active){setStoreContact(value);setContactLoaded(true);}}).catch(error=>{if(active)setNotice(error.message);}).finally(()=>{if(active)setLoading(false);});
       }
       if(tab==='reviews')storeApi<{items:Review[]}>('admin/reviews').then(value=>{if(active)setReviews(value.items);}).catch(error=>{if(active)setNotice(error.message);}).finally(()=>{if(active)setLoading(false);});
-      if(tab==='wholesale')storeApi<{items:WholesaleRequest[]}>('admin/wholesale-requests').then(value=>{if(active)setRequests(value.items);}).catch(error=>{if(active)setNotice(error.message);}).finally(()=>{if(active)setLoading(false);});
     },0);
     return()=>{active=false;window.clearTimeout(timer);};
   },[tab]);
@@ -157,7 +154,7 @@ export default function AdminWorkspace({role='owner',products,saveProducts,order
   };
   const saveContact=async()=>{
     setSaving(true);
-    try{await storeApi('admin/contact','POST',{address:storeContact.address,published:storeContact.published===true,google:storeContact.google??'',neshan:storeContact.neshan??'',balad:storeContact.balad??'',branches:storeContact.branches??emptyBranches()});setNotice('اطلاعات تماس فروشگاه ذخیره شد.');}
+    try{await storeApi('admin/contact','POST',{address:storeContact.address,published:storeContact.published===true,google:storeContact.google??'',neshan:storeContact.neshan??'',balad:storeContact.balad??''});setNotice('اطلاعات تماس فروشگاه ذخیره شد.');}
     catch(error){setNotice((error as Error).message||'ذخیره اطلاعات تماس ناموفق بود.');}
     finally{setSaving(false);}
   };
@@ -197,24 +194,19 @@ export default function AdminWorkspace({role='owner',products,saveProducts,order
         {tab==='support-chat'&&<AdminSupport/>}
         {tab==='orders'&&<AdminOrders orders={orders} onStatus={onStatus} canDelete={role==='owner'} onDeleted={onDeleted}/>}
         {['dashboard','products','add-product','edit-product'].includes(tab)&&<AdminCatalog key={tab} products={products} editId={editId} categories={savedCategories.map(category=>[category.id,category.name,category.image])} save={saveProducts} orders={orders} view={tab as 'dashboard'|'products'|'add-product'|'edit-product'} navigate={navigate} onStatus={onStatus}/>}
-        {['shipping-settings','wholesale-packs'].includes(tab)&&<AdminExtras key={tab} tab={tab} products={products}/>}
+        {['shipping-settings'].includes(tab)&&<AdminExtras key={tab} tab={tab} products={products}/>}
 
         {tab==='banners'&&<p className="admin-tab-description">بنرهای اصلی سایت از کارت‌های بالای تازه‌های کویین مستقل هستند.</p>}{tab==='banners'&&<AdminBanners banners={banners} disabled={saving||uploads>0} onBusyChange={uploadingChanged} onChange={next=>setDraft(current=>({...current,banners:next}))}/>}
 
         {tab==='banners'&&<AnimatedSection className="panel form"><h2>دو بنر بالای تازه‌های کویین</h2><p>عنوان، لینک و تصویر هر کارت را مستقل از بنرهای اصلی تنظیم کنید. برای انتشار، نمایش کارت را فعال کنید و دکمه ذخیره تغییرات محتوا را بزنید. بخش تازه‌ها نیز باید فعال باشد.</p>{getArrivalPromoBanners(draft,true).map((banner,index)=><fieldset key={banner.id} className="form"><legend>کارت {index+1}</legend><label className="check"><input type="checkbox" checked={banner.enabled} onChange={e=>setDraft(current=>({...current,arrivalPromoBanners:getArrivalPromoBanners(current,true).map((b,i)=>i===index?{...b,enabled:e.target.checked}:b)}))}/>نمایش کارت</label><label className="diba-floating-field"><input placeholder=" " maxLength={200} value={banner.title} onChange={e=>setDraft(current=>({...current,arrivalPromoBanners:getArrivalPromoBanners(current,true).map((b,i)=>i===index?{...b,title:e.target.value}:b)}))}/><span className="diba-floating-label">متن بنر</span></label><label className="diba-floating-field"><input placeholder="/shop" dir="ltr" value={banner.href} onChange={e=>setDraft(current=>({...current,arrivalPromoBanners:getArrivalPromoBanners(current,true).map((b,i)=>i===index?{...b,href:e.target.value}:b)}))}/><span className="diba-floating-label">لینک مقصد</span></label><button type="button" className="outline" disabled={saving||uploads>0} onClick={()=>setDraft(current=>({...current,arrivalPromoBanners:getArrivalPromoBanners(current,true).map((b,i)=>i===index?{...b,mobileImage:b.desktopImage}:b)}))}>استفاده از تصویر دسکتاپ برای موبایل</button>{(['desktopImage','mobileImage'] as const).map(key=><ImagePicker key={key} label={key==='desktopImage'?'تصویر دسکتاپ':'تصویر موبایل'} disabled={saving||uploads>0} value={banner[key]} onBusyChange={uploadingChanged} onChange={value=>setDraft(current=>({...current,arrivalPromoBanners:getArrivalPromoBanners(current,true).map((b,i)=>i===index?{...b,[key]:value}:b)}))}/>)}</fieldset>)}<button className="primary" disabled={!dirty||saving||uploads>0} onClick={store}>ذخیره تغییرات محتوا</button></AnimatedSection>}
         {tab==='categories'&&<AnimatedSection className="panel form">
           <h2><TextRoll>دسته‌بندی‌های فروشگاه</TextRoll></h2>
-          <p>نام، تصویر و ترتیب نمایش هر دسته‌بندی را تعیین کنید. برای حذف دسته‌های دارای محصول، ابتدا محصولات را به دسته دیگری منتقل کنید.</p><button type="button" className="primary" disabled={categories.length>=60} onClick={()=>setDraft(current=>({...current,categoryItems:[{id:`custom-${crypto.randomUUID().slice(0,8)}`,name:'دسته‌بندی جدید',image:'/images/categories/kat.webp'},...(current.categoryItems??defaultCategories)]}))}>+ افزودن دسته‌بندی جدید</button>
-          {categories.map((category,index)=><div className="admin-category-editor" key={category.id}>
-            <label className="diba-floating-field"><input placeholder=" " maxLength={60} value={category.name} onChange={event=>setDraft(current=>({...current,categoryItems:(current.categoryItems??defaultCategories).map((item,i)=>i===index?{...item,name:event.target.value}:item)}))}/><span className="diba-floating-label">نام دسته‌بندی</span></label>
-            <ImagePicker onBusyChange={uploadingChanged} label={`عکس ${category.name}`} value={category.image} onChange={value=>setDraft(current=>({...current,categoryItems:(current.categoryItems??defaultCategories).map((item,i)=>i===index?{...item,image:value}:item)}))}/>
-            <label className="check"><input type="checkbox" checked={category.active!==false} onChange={event=>setDraft(current=>({...current,categoryItems:(current.categoryItems??defaultCategories).map(item=>item.id===category.id?{...item,active:event.target.checked}:item)}))}/>دسته‌بندی فعال باشد</label><small>{category.active===false?'غیرفعال؛ محصولات در فروشگاه نمایش داده نمی‌شوند.':'فعال'}</small><div className="admin-inline-actions">
-              <button type="button" className="outline" disabled={index===0} onClick={()=>setDraft(current=>{const items=[...(current.categoryItems??defaultCategories)];[items[index-1],items[index]]=[items[index],items[index-1]];return {...current,categoryItems:items};})}>بالاتر</button>
-              <button type="button" className="outline" disabled={index===categories.length-1} onClick={()=>setDraft(current=>{const items=[...(current.categoryItems??defaultCategories)];[items[index+1],items[index]]=[items[index],items[index+1]];return {...current,categoryItems:items};})}>پایین‌تر</button>
-              <button type="button" className="outline" disabled={products.some(product=>product.cat===category.id)} title={products.some(product=>product.cat===category.id)?'ابتدا محصولات این دسته را منتقل کنید':undefined} onClick={()=>{if(confirm('دسته‌بندی حذف شود؟ برای ثبت، ذخیره تغییرات را بزنید.'))setDraft(current=>({...current,categoryItems:(current.categoryItems??defaultCategories).filter(item=>item.id!==category.id)}));}}>حذف دسته‌بندی</button>
-            </div>
+          <p>فروشگاه هفت دسته‌بندی ثابت دارد. تصویر هر دسته و نمایش محصولات آن قابل تنظیم است؛ نام و ترتیب دسته‌ها ثابت می‌ماند.</p>
+          {categories.map(category=><div className="admin-category-editor" key={category.id}>
+            <strong>{category.name}</strong>
+            <label className="check"><input type="checkbox" checked={category.active!==false} onChange={event=>setDraft(current=>({...current,categoryItems:fixedCategories(current.categoryItems).map(item=>item.id===category.id?{...item,active:event.target.checked}:item)}))}/>نمایش محصولات این دسته در فروشگاه</label>
+            <ImagePicker onBusyChange={uploadingChanged} label={`عکس ${category.name}`} value={category.image} onChange={value=>setDraft(current=>({...current,categoryItems:fixedCategories(current.categoryItems).map(item=>item.id===category.id?{...item,image:value}:item)}))}/>
           </div>)}
-          
         </AnimatedSection>}
 
         {tab==='merchandising'&&<AnimatedSection className="panel form">
@@ -255,16 +247,14 @@ export default function AdminWorkspace({role='owner',products,saveProducts,order
         </AnimatedSection>}
 
         {tab==='contact'&&<AnimatedSection className="panel form">
-          <h2><TextRoll>اطلاعات تماس و سه شعبه کویین</TextRoll></h2>
+          <h2><TextRoll>اطلاعات تماس فروشگاه کویین</TextRoll></h2>
           {loading?<p role="status">در حال دریافت اطلاعات…</p>:<fieldset disabled={!contactLoaded||saving} className="form">
             
             <label className="diba-floating-field"><textarea placeholder=" " maxLength={1000} value={storeContact.address} onChange={event=>setStoreContact(current=>({...current,address:event.target.value}))}/><span className="diba-floating-label">آدرس فروشگاه</span></label>
             <label className="check"><input type="checkbox" checked={storeContact.published===true} onChange={event=>setStoreContact(current=>({...current,published:event.target.checked}))}/>نمایش عمومی آدرس فروشگاه و پیوندهای مسیریابی</label>
             <p>پیوند اشتراک‌گذاری مکان دقیق فروشگاه را از مسیریاب کپی کنید.</p>
             {([['google','گوگل مپ'],['neshan','نشان'],['balad','بلد']] as const).map(([key,label])=><label className="diba-floating-field" key={key}><input type="url" dir="ltr" placeholder=" " maxLength={2000} value={storeContact[key]??''} onChange={event=>setStoreContact(current=>({...current,[key]:event.target.value}))}/><span className="diba-floating-label">لینک مکان در {label}</span></label>)}
-            <h3>مشخصات سه شعبه</h3><p>برای نمایش عمومی مشخصات، گزینه نمایش عمومی را فعال کنید. موجودی و سفارش‌ها بین شعب مشترک هستند.</p>
-            {normalizeBranches(storeContact.branches).map((branch,i)=><div className="panel form" key={i}><strong>شعبه {i+1}</strong>{([['name','نام شعبه',80],['address','نشانی',500],['phone','تلفن',40],['hours','ساعت کاری',120]] as const).map(([key,label,max])=><label className="diba-floating-field" key={key}><input placeholder=" " maxLength={max} value={(storeContact.branches??emptyBranches())[i]?.[key]??branch[key]} onChange={event=>setStoreContact(current=>{const branches=current.branches??emptyBranches();return {...current,branches:branches.map((b,j)=>j===i?{...b,[key]:event.target.value}:b)};})}/><span className="diba-floating-label">{label}</span></label>)}</div>)}
-            <button type="button" className="primary" onClick={saveContact}>ذخیره اطلاعات تماس و شعب</button>
+            <button type="button" className="primary" onClick={saveContact}>ذخیره اطلاعات تماس</button>
           </fieldset>}
           <hr/><h3>نمایش بخش‌های سایت</h3>
           <label className="check"><input type="checkbox" checked={draft.showBenefits} onChange={event=>setDraft(current=>({...current,showBenefits:event.target.checked}))}/>نمایش مزایای خرید در پایین سایت</label>
@@ -277,7 +267,7 @@ export default function AdminWorkspace({role='owner',products,saveProducts,order
           {(['primary','accent','background','text','line'] as const).map(key=><label key={key}>{({primary:'رنگ اصلی و دکمه‌ها',accent:'رنگ تأکیدی',background:'پس‌زمینه',text:'رنگ متن',line:'رنگ خط و کادر'} as const)[key]}<input type="color" value={draft.theme?.[key]??defaults.theme![key]} onChange={event=>setDraft(current=>({...current,theme:{...defaults.theme!,...current.theme,[key]:event.target.value}}))}/></label>)}
           <label>گردی گوشه دکمه‌ها<input type="range" min="0" max="32" value={draft.theme?.buttonRadius??8} onChange={event=>setDraft(current=>({...current,theme:{...defaults.theme!,...current.theme,buttonRadius:Number(event.target.value)}}))}/></label>
           <label className="diba-floating-field"><select aria-label="سبک آیکون‌ها" value={draft.theme?.iconStyle??'outline'} onChange={event=>setDraft(current=>({...current,theme:{...defaults.theme!,...current.theme,iconStyle:event.target.value as 'outline'|'filled'}}))}><option value="outline">خطی</option><option value="filled">توپر</option></select><span className="diba-floating-label">سبک آیکون‌ها</span></label>
-          <button type="button" className="outline" onClick={()=>setDraft(current=>({...current,theme:{...defaultTheme,...current.theme,primary:defaultTheme.primary,accent:defaultTheme.accent,background:defaultTheme.background,text:defaultTheme.text,line:defaultTheme.line}}))}>اعمال پالت سرمه‌ای پیشنهادی</button><small>رنگ‌های پیشنهادی را انتخاب کنید و سپس «ذخیره تغییرات» را بزنید؛ گردی دکمه‌ها و سبک آیکون حفظ می‌شود.</small><hr/><h3>تغییر رمز مدیر</h3>
+          <button type="button" className="outline" onClick={()=>setDraft(current=>({...current,theme:{...defaultTheme,...current.theme,primary:defaultTheme.primary,accent:defaultTheme.accent,background:defaultTheme.background,text:defaultTheme.text,line:defaultTheme.line}}))}>اعمال پالت قهوه‌ای و طلایی کویین</button><small>رنگ‌های پیشنهادی را انتخاب کنید و سپس «ذخیره تغییرات» را بزنید؛ گردی دکمه‌ها و سبک آیکون حفظ می‌شود.</small><hr/><h3>تغییر رمز مدیر</h3>
           <form className="form" onSubmit={async event=>{event.preventDefault();setSaving(true);try{await storeApi('admin/password','POST',{currentPassword,newPassword});setCurrentPassword('');setNewPassword('');setSecurityNotice('رمز مدیر تغییر کرد.');}catch(error){setSecurityNotice((error as Error).message);}finally{setSaving(false);}}}>
             <label className="diba-floating-field"><input required placeholder=" " type="password" autoComplete="current-password" value={currentPassword} onChange={event=>setCurrentPassword(event.target.value)}/><span className="diba-floating-label">رمز فعلی</span></label>
             <label className="diba-floating-field"><input required placeholder=" " type="password" minLength={12} maxLength={128} autoComplete="new-password" value={newPassword} onChange={event=>setNewPassword(event.target.value)}/><span className="diba-floating-label">رمز جدید؛ حداقل ۱۲ کاراکتر</span></label>
@@ -286,7 +276,6 @@ export default function AdminWorkspace({role='owner',products,saveProducts,order
         </AnimatedSection>}
 
         {tab==='customers'&&<AnimatedSection className="panel form">{!customers.length&&<p>مشتری‌ای ثبت نشده است.</p>}{customers.map(customer=><AnimatedCard className="order" key={customer.email}><strong>{customer.name||customer.email}</strong><p>{customer.email} | {customer.phone}</p><p>{customer.address}</p></AnimatedCard>)}</AnimatedSection>}
-        {tab==='wholesale'&&<AnimatedSection className="panel form">{loading?<p role="status">در حال دریافت درخواست‌ها…</p>:!requests.length&&<p>درخواست همکاری ثبت نشده است.</p>}{requests.map(request=><AnimatedCard className="order" key={request.id}><h3><TextRoll>{request.shop}</TextRoll></h3><p>{request.phone} | {request.city}</p><strong>{formatFaCurrency(request.total)}</strong>{request.createdAt&&<p>{new Date(request.createdAt).toLocaleDateString('fa-IR')}</p>}<p>{request.note}</p><label className="diba-floating-field"><select aria-label="وضعیت پیگیری درخواست" value={request.status||'جدید'} disabled={saving} onChange={async event=>{const status=event.target.value;setSaving(true);try{await storeApi('admin/wholesale-requests','POST',{id:request.id,status});setRequests(current=>current.map(item=>item.id===request.id?{...item,status}:item));setNotice('وضعیت درخواست همکاری ذخیره شد.');}catch(error){setNotice((error as Error).message);}finally{setSaving(false);}}}>{['جدید','در حال بررسی','پاسخ داده شده','بسته شده'].map(status=><option key={status}>{status}</option>)}</select><span className="diba-floating-label">وضعیت پیگیری درخواست</span></label>{request.lines.map((line,index)=><p key={index}>{line.name} | {line.size} | {line.color} × {formatFaNumber(line.qty,0)}</p>)}</AnimatedCard>)}</AnimatedSection>}
         {tab==='reviews'&&<AnimatedSection className="panel form">{loading?<p role="status">در حال دریافت دیدگاه‌ها…</p>:!reviews.length&&<p>دیدگاهی ثبت نشده است.</p>}{reviews.map(review=><AnimatedCard className="order" key={review.id}><strong>{review.name} — {formatFaNumber(review.rating,0)}/۵</strong><p>{products.find(product=>product.id===review.productId)?.name||review.productId}</p><p>{review.body}</p><p>وضعیت: {reviewStatuses[review.status]}</p><div className="admin-inline-actions"><button type="button" className="primary" disabled={saving||review.status==='approved'} onClick={()=>moderate(review.id,'approved')}>تأیید و انتشار</button><button type="button" className="outline" disabled={saving||review.status==='rejected'} onClick={()=>moderate(review.id,'rejected')}>رد دیدگاه</button><button type="button" className="outline" disabled={saving||review.status==='pending'} onClick={()=>moderate(review.id,'pending')}>بازگشت به انتظار بررسی</button><button type="button" className="outline admin-danger" disabled={saving} onClick={async()=>{if(!confirm('این دیدگاه برای همیشه حذف شود؟'))return;setSaving(true);try{await storeApi('admin/reviews','POST',{id:review.id,action:'delete'});setReviews(current=>current.filter(item=>item.id!==review.id));setNotice('دیدگاه حذف شد.');}catch(error){setNotice((error as Error).message);}finally{setSaving(false);}}}>حذف دائمی دیدگاه</button></div></AnimatedCard>)}</AnimatedSection>}
 
         {['categories','merchandising','texts','banners','links','contact','security'].includes(tab)&&<div className="admin-save"><button type="button" className="primary" disabled={saving||uploads>0||!dirty} onClick={store}>{uploads>0?'در حال بارگذاری عکس…':saving?'در حال ذخیره…':'ذخیره تغییرات'}</button><button type="button" className="outline" disabled={saving||uploads>0||!dirty} onClick={()=>{setDraft(content);setNotice('تغییرات ذخیره‌نشده کنار گذاشته شد.');}}>لغو تغییرات</button>{dirty&&<span className="admin-dirty-badge">تغییرات ذخیره‌نشده دارید</span>}</div>}

@@ -5,7 +5,7 @@ import {randomBytes, randomUUID, createHmac} from 'node:crypto';
 import {readdir, readFile} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {fileURLToPath} from 'node:url';
-import {defaultProducts, chartFor} from '../../src/app/lib/catalog.ts';
+import {defaultProducts, sizesForInventory} from '../../src/app/lib/catalog.ts';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const delay = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds));
@@ -33,9 +33,9 @@ export async function startTestServer({mode = 'production', mockBlu=false, port:
   };
   for (const [key, value] of Object.entries(documents)) await database.query('INSERT INTO shop_documents(key,value) VALUES($1,$2::jsonb)', [key, JSON.stringify(value)]);
   for (const product of defaultProducts) {
-    for (const row of chartFor(product).slice(0, 3)) {
+    for (const size of sizesForInventory(product).slice(0, 3)) {
       for (const color of ['صورتی','مشکی','کرم','سرمه‌ای']) {
-        await database.query('INSERT INTO shop_inventory(product_id,size,color,quantity) VALUES($1,$2,$3,5)', [product.id,row.size,color]);
+        await database.query('INSERT INTO shop_inventory(product_id,size,color,quantity) VALUES($1,$2,$3,5)', [product.id,size,color]);
       }
     }
   }

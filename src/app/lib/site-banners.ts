@@ -17,17 +17,14 @@ export function isSiteBanner(value:unknown):value is SiteBanner{
 }
 
 const legacyBanners:SiteBanner[]=[
-  {id:'hero-clothing',title:'کیف و کفش',desktopImage:'/images/banners/hero-clothing-accessories.webp',mobileImage:'/images/banners/hero-clothing-accessories.webp',href:'/shop',enabled:true},
-  {id:'hero-style',title:'کیف‌های خاص شما',desktopImage:'/images/banners/hero-your-style.webp',mobileImage:'/images/banners/hero-your-style.webp',href:'/category/handbags',enabled:true},
-  {id:'hero-arrivals',title:'جدیدترین انتخاب‌ها',desktopImage:'/images/banners/hero-new-arrivals.webp',mobileImage:'/images/banners/hero-new-arrivals.webp',href:'/shop',enabled:true},
-  {id:'hero-chic',title:'همیشه شیک قدم بزن',desktopImage:'/images/banners/hero-always-chic.webp',mobileImage:'/images/banners/hero-always-chic.webp',href:'/shop',enabled:true},
-  {id:'promo-women',title:'فروش ویژه کیف و کفش',desktopImage:'/images/banners/promo-womens-sale.webp',mobileImage:'/images/banners/promo-womens-sale.webp',href:'/shop?sale=1',enabled:true},
-  {id:'promo-winter',title:'کالکشن کفش',desktopImage:'/images/banners/promo-winter-collection.webp',mobileImage:'/images/banners/promo-winter-collection.webp',href:'/category/boots',enabled:true},
+  {id:'hero-clothing',title:'کالکشن جدید کویین',desktopImage:'/images/banners/hero-clothing-accessories.webp',mobileImage:'/images/banners/hero-clothing-accessories.webp',href:'/shop',enabled:true},
+  {id:'hero-style',title:'کیف‌های خاص زنانه',desktopImage:'/images/banners/hero-your-style.webp',mobileImage:'/images/banners/hero-your-style.webp',href:'/category/handbags',enabled:true},
+  {id:'hero-chic',title:'کفش‌های شیک و لوکس',desktopImage:'/images/banners/hero-always-chic.webp',mobileImage:'/images/banners/hero-always-chic.webp',href:'/category/heels',enabled:true},
 ];
 
 /** Undefined preserves the previous hero images; an explicit empty list hides all banners. */
 export function getSiteBanners(content:BannerContent):SiteBanner[]{
-  if(Array.isArray(content.banners))return content.banners.map(banner=>({...banner}));
+  if(Array.isArray(content.banners))return content.banners.map(banner=>({...banner,href:/^\/wholesale(?:[/?#]|$)/.test(banner.href)?'/shop':banner.href}));
   return legacyBanners.map(banner=>{
     const oldDesktop=banner.id==='hero-clothing'?'/images/banners/desktop-special.webp':undefined;
     const oldMobile=banner.id==='hero-clothing'?'/images/banners/special.webp':undefined;

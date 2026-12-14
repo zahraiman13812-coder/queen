@@ -1,4 +1,3 @@
-import {normalizeBranches,validBranches} from '../../../lib/queen-branches.mjs';
 import {supportMessages,sendSupportMessage,supportInbox,customerSupportUnread,markSupportRead,supportPendingCount,deleteSupportMessage} from '../../../../server/support-chat';
 import {asciiDigits} from '../../../lib/phone.mjs';
 import {isoFromJalali,validExpense} from '../../../lib/admin-finance.mjs';
@@ -9,22 +8,22 @@ import {allocateTrackingCode,orderShape,type OrderRow,expirePendingPayments,getC
 import {validDeliveryMethodId} from '../../../lib/cart-delivery.mjs';
 import {canTestCheckout} from '../../../../server/test-checkout.mjs';
 import {getSeo,saveSeo} from '../../../../server/seo';
-import {visibleCatalog,categoriesCoverCatalog} from '../../../lib/category-visibility.mjs';
+import {visibleCatalog} from '../../../lib/category-visibility.mjs';
 import {publicSiteContent,catalogFallback} from '../../../../server/storefront';
 import {isRecord,isUuid,validSiteContent,cleanSiteContent,validProductDetails,validShipping,validRecipient,cleanDelivery,cleanCustomerData} from '../../../../server/validation.mjs';
 import {RequestProblem,readJsonBody,isSameOrigin} from '../../../../server/http';
 import {listMedia,uploadMedia} from '../../../../server/media';
 import {calculateOrder,defaultShipping} from '../../../../server/pricing';
 import {requestOtp,verifyOtp,OtpError,normalizePhone} from '../../../../server/customer-otp';
-import {validWholesalePacks,isWholesaleItem} from '../../../lib/wholesale-packs.mjs';
-import {replacePacks,savePacks} from '../../../../server/wholesale-stock';
+import {isWholesaleItem} from '../../../lib/wholesale-packs.mjs';
+import {savePacks} from '../../../../server/wholesale-stock';
 import {NextRequest,NextResponse} from 'next/server';
 import {randomUUID,createHash} from 'node:crypto';
 import {db,readDocument,writeDocument} from '../../../../server/db';
 import {clearSession,equal,loginAttempt,passwordHash,session,setSession,verifyPassword} from '../../../../server/auth';
 import {currentStaff,allowed} from '../../../../server/staff-access';
 import {deleteAdminInvoice,visibleAdminInvoiceSql} from '../../../../server/order-invoice-delete';
-import {cats,sizesForInventory} from '../../../lib/catalog';
+import {cats,fixedCategories,sizesForInventory} from '../../../lib/catalog';
 import {validProduct} from '../../../lib/catalog-tools.mjs';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -64,8 +63,8 @@ async function handle(req:NextRequest,{params}:{params:Promise<{action:string[]}
   for(const sql of schemaChecks)await db().query(sql);
   return ok({ok:true,database:'ready'});
  }
- if(get&&action==='wholesale/packs'){await expirePendingPayments();const packs=await readDocument<Record<string,{enabled:boolean;units:number;stock:number;price:number;description:string}>>('wholesale_packs',{});const visibleIds=new Set((await publishedCatalog()).map(p=>p.id));return ok(Object.fromEntries(Object.entries(packs).filter(([id,p])=>p.enabled&&visibleIds.has(id))));}
- if(get&&action==='contact'){const c=await readDocument<Record<string,unknown>>('store_contact',{});return ok(c.published===true?{published:true,address:c.address||'',google:c.google||'',neshan:c.neshan||'',balad:c.balad||'',branches:normalizeBranches(c.branches)}:{published:false,branches:normalizeBranches(undefined)});}
+ if(get&&action==='wholesale/packs')return ok({});
+ if(get&&action==='contact'){const c=await readDocument<Record<string,unknown>>('store_contact',{});return ok(c.published===true?{published:true,address:c.address||'',google:c.google||'',neshan:c.neshan||'',balad:c.balad||''}:{published:false});}
  if(get&&action==='catalog')return ok(await publishedCatalog());
  if(get&&action==='shipping')return ok(await readDocument('shipping_settings',defaultShipping));
  if(get&&action==='content'){const saved=await readDocument<Record<string,unknown>>('content',{});return ok(publicSiteContent(saved));}
@@ -95,7 +94,7 @@ async function handle(req:NextRequest,{params}:{params:Promise<{action:string[]}
  if(action==='admin/support/messages/delete'&&!get){if(!isUuid(body.customerId))return fail('شناسه مشتری نامعتبر است.');return ok(await deleteSupportMessage(body.customerId,body.messageId));}
  if(action==='admin/support/messages'){const target=get?req.nextUrl.searchParams.get('customer'):body.customerId;if(typeof target!=='string'||!isUuid(target))return fail('شناسه مشتری نامعتبر است.');return ok(get?await supportMessages(target,req.nextUrl.searchParams.get('before'),req.nextUrl.searchParams.get('from')):await sendSupportMessage(target,'staff',body.body));}
  if(action==='admin/wholesale-packs'&&get)return ok(await readDocument('wholesale_packs',{}));
- if(action==='admin/wholesale-packs'&&!get){if(!validWholesalePacks(body.expected)||!validWholesalePacks(body.packs))return fail('تنظیمات جین نامعتبر است.');const ids=new Set((await catalog()).map(p=>p.id));if(Object.keys(body.packs).some(id=>!ids.has(id)))return fail('محصول نامعتبر است.');return ok(await replacePacks(body.expected,body.packs));}
+ if(action==='admin/wholesale-packs'&&!get)return fail('فروش همکاری غیرفعال است.',410);
  if(action==='admin/shipping'&&get)return ok(await readDocument('shipping_settings',defaultShipping));
  if(action==='admin/shipping'&&!get){if(!validShipping(body))return fail('تعرفه نامعتبر');await writeDocument('shipping_settings',{fee:body.fee,freeAbove:body.freeAbove,description:body.description,postEnabled:body.postEnabled!==false,pickupEnabled:body.pickupEnabled!==false,pickupDescription:body.pickupDescription||'',pickupAddress:body.pickupAddress||'',customMethods:(body.customMethods??[]).map((m:{id:string;name:string;fee:number;freeAbove:number;description:string})=>({id:m.id,name:m.name.trim(),fee:m.fee,freeAbove:m.freeAbove,description:m.description}))});return ok({ok:true});}
  if(action==='admin/alerts'&&get)return ok((await db().query('SELECT a.id,a.product_id,a.kind,a.created_at,c.email,c.phone FROM shop_alerts a JOIN shop_customers c ON c.id=a.customer_id ORDER BY a.created_at DESC LIMIT 1000')).rows);
@@ -103,8 +102,8 @@ async function handle(req:NextRequest,{params}:{params:Promise<{action:string[]}
  if(action==='admin/session'&&get)return ok({ok:true,role:staff.role,username:staff.username,permissions:staff.role==='owner'?['*']:undefined});
  // The old administrative test-shopping action is not available on the live site.
  if(action==='admin/test-shopping'&&!get){if(!canTestCheckout(true))return fail('این بخش حذف شده است.',404);return ok(await startTestShopping());}
- if(action==='admin/contact'&&get){const saved=await readDocument<Record<string,unknown>>('store_contact',{});const legacy=await readDocument<Record<string,unknown>>('content',{});return ok({address:typeof saved.address==='string'?saved.address:typeof legacy.address==='string'?legacy.address:'',published:saved.published===true,google:saved.google||'',neshan:saved.neshan||'',balad:saved.balad||'',branches:normalizeBranches(saved.branches)});}
- if(action==='admin/contact'&&!get){if(!body||typeof body.address!=='string'||body.address.length>1000)return fail('اطلاعات تماس نامعتبر است.');const maps=['google','neshan','balad'] as const;for(const key of maps){const value=body[key];if(value!==undefined&&value!==''){if(typeof value!=='string'||value.length>2000)return fail('پیوند مسیریاب نامعتبر است.');try{const u=new URL(value);const hosts=key==='google'?['google.com','www.google.com','maps.google.com','maps.app.goo.gl','goo.gl']:key==='neshan'?['neshan.org','www.neshan.org','map.neshan.org','nshn.ir']:['balad.ir','www.balad.ir'];if(u.protocol!=='https:'||u.username||u.password||!hosts.includes(u.hostname))return fail('پیوند مسیریاب نامعتبر است.');}catch{return fail('پیوند مسیریاب نامعتبر است.');}}}if(body.branches!==undefined&&!validBranches(body.branches))return fail('اطلاعات سه شعبه معتبر نیست.');const contact={branches:normalizeBranches(body.branches),address:body.address.trim(),published:body.published===true,google:body.google||'',neshan:body.neshan||'',balad:body.balad||''};await writeDocument('store_contact',contact);return ok({ok:true});}
+ if(action==='admin/contact'&&get){const saved=await readDocument<Record<string,unknown>>('store_contact',{});const legacy=await readDocument<Record<string,unknown>>('content',{});return ok({address:typeof saved.address==='string'?saved.address:typeof legacy.address==='string'?legacy.address:'',published:saved.published===true,google:saved.google||'',neshan:saved.neshan||'',balad:saved.balad||''});}
+ if(action==='admin/contact'&&!get){if(!body||typeof body.address!=='string'||body.address.length>1000)return fail('اطلاعات تماس نامعتبر است.');const maps=['google','neshan','balad'] as const;for(const key of maps){const value=body[key];if(value!==undefined&&value!==''){if(typeof value!=='string'||value.length>2000)return fail('پیوند مسیریاب نامعتبر است.');try{const u=new URL(value);const hosts=key==='google'?['google.com','www.google.com','maps.google.com','maps.app.goo.gl','goo.gl']:key==='neshan'?['neshan.org','www.neshan.org','map.neshan.org','nshn.ir']:['balad.ir','www.balad.ir'];if(u.protocol!=='https:'||u.username||u.password||!hosts.includes(u.hostname))return fail('پیوند مسیریاب نامعتبر است.');}catch{return fail('پیوند مسیریاب نامعتبر است.');}}}const previous=await readDocument<Record<string,unknown>>('store_contact',{});const contact={...previous,address:body.address.trim(),published:body.published===true,google:body.google||'',neshan:body.neshan||'',balad:body.balad||''};await writeDocument('store_contact',contact);return ok({ok:true});}
  if(action==='admin/password'&&!get){if(!await loginAttempt('admin-password'))return fail('تعداد تلاش بیش از حد',429);if(!str(body.currentPassword,128)||!str(body.newPassword,128)||body.newPassword.length<12)return fail('رمز جدید باید حداقل ۱۲ کاراکتر باشد.');const saved=(await db().query("SELECT value FROM shop_documents WHERE key='admin_password_hash'")).rows[0]?.value as string|undefined;const env=process.env.ADMIN_PASSWORD;if(!(saved?verifyPassword(body.currentPassword,saved):!!env&&equal(body.currentPassword,env)))return fail('رمز فعلی صحیح نیست.',401);await writeDocument('admin_password_hash',passwordHash(body.newPassword));await db().query("DELETE FROM shop_login_limits WHERE key='admin-password'");await setSession('admin','admin');return ok({ok:true});}
  if(action==='admin/stock'&&get){await expirePendingPayments();return ok((await db().query('SELECT product_id,size,color,quantity FROM shop_inventory')).rows);}
  if(action==='admin/catalog'&&get)return ok(await catalog());
@@ -113,11 +112,10 @@ async function handle(req:NextRequest,{params}:{params:Promise<{action:string[]}
   try{
    await client.query('BEGIN');
    await client.query("SELECT pg_advisory_xact_lock(hashtext('diba-catalog-categories'))");
-   const savedContent=(await client.query("SELECT value FROM shop_documents WHERE key='content'")).rows[0]?.value as {categoryItems?:{id:string}[]}|undefined;
-
-  const allowedCategories=savedContent?.categoryItems?.map(c=>c.id)??cats.map(c=>c[0]);
+   const currentCatalog=(await client.query("SELECT value FROM shop_documents WHERE key='catalog'")).rows[0]?.value as CatalogProduct[]|undefined;
+   const allowedCategories:string[]=cats.map(c=>c[0]);
   if(Array.isArray(body)){
-   if(body.length>2000||!body.every(p=>validProduct(p,allowedCategories)&&validProductDetails(p))||new Set(body.map(p=>p.id)).size!==body.length){await client.query('ROLLBACK');return fail('محصول نامعتبر');}
+   if(body.length>2000||!body.every(p=>validProduct(p,allowedCategories.includes(p?.cat)?allowedCategories:(currentCatalog??[]).some(old=>old.id===p?.id&&old.cat===p?.cat)?[p.cat]:allowedCategories)&&validProductDetails(p))||new Set(body.map(p=>p.id)).size!==body.length){await client.query('ROLLBACK');return fail('محصول نامعتبر');}
    await client.query("INSERT INTO shop_documents(key,value) VALUES('catalog',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=now()",[JSON.stringify(body)]);await client.query('COMMIT');return ok({ok:true});
   }
   // Product creation and its initial inventory are committed together, never overwrite existing stock.
@@ -132,7 +130,7 @@ async function handle(req:NextRequest,{params}:{params:Promise<{action:string[]}
    await client.query('COMMIT');return ok(next);
   }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
  }
- if(action==='admin/content'&&!get){if(!validSiteContent(body))return fail('محتوا نامعتبر است؛ متن، تصویر یا پیوند شبکه اجتماعی را بررسی کنید.');const client=await db().connect();try{await client.query('BEGIN');await client.query("SELECT pg_advisory_xact_lock(hashtext('diba-catalog-categories'))");const documents=await client.query("SELECT key,value FROM shop_documents WHERE key IN ('content','catalog')");const values=Object.fromEntries(documents.rows.map(row=>[row.key,row.value]));const previous=values.content??{};const next=cleanSiteContent(body);const categories=body.categoryItems??previous.categoryItems??cats.map(c=>({id:c[0]}));if(!categoriesCoverCatalog(values.catalog??catalogFallback(),categories)){await client.query('ROLLBACK');return fail('ابتدا محصولات دسته حذف‌شده را به دسته دیگری منتقل کنید.',409);}if(body.categoryItems===undefined&&previous.categoryItems)next.categoryItems=previous.categoryItems;await client.query("INSERT INTO shop_documents(key,value) VALUES('content',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=now()",[JSON.stringify(next)]);await client.query('COMMIT');return ok({ok:true});}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
+ if(action==='admin/content'&&!get){if(!validSiteContent(body))return fail('محتوا نامعتبر است؛ متن، تصویر یا پیوند شبکه اجتماعی را بررسی کنید.');const client=await db().connect();try{await client.query('BEGIN');await client.query("SELECT pg_advisory_xact_lock(hashtext('diba-catalog-categories'))");const documents=await client.query("SELECT key,value FROM shop_documents WHERE key IN ('content','catalog')");const values=Object.fromEntries(documents.rows.map(row=>[row.key,row.value]));const previous=values.content??{};const next=cleanSiteContent(body);const fixed=fixedCategories(body.categoryItems??previous.categoryItems);const hiddenLegacy=Array.isArray(previous.categoryItems)?previous.categoryItems.filter((row:{id:string;active?:boolean})=>row.active===false&&!fixed.some(category=>category.id===row.id)):[];next.categoryItems=[...fixed,...hiddenLegacy];await client.query("INSERT INTO shop_documents(key,value) VALUES('content',$1::jsonb) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=now()",[JSON.stringify(next)]);await client.query('COMMIT');return ok({ok:true});}catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}}
  if(action==='admin/orders'&&get){await expirePendingPayments();return ok((await db().query<OrderRow>(`SELECT o.* FROM shop_orders o WHERE ${visibleAdminInvoiceSql} ORDER BY o.created_at DESC LIMIT 1000`)).rows.map(orderShape));}
  if(action==='admin/orders/delete'&&req.method==='POST')return ok(await deleteAdminInvoice(body.id));
  if(action==='admin/status'&&!get)return ok(await updateOrderStatus(body.id,body.status));

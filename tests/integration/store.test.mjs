@@ -4,13 +4,13 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {readFile, readdir} from 'node:fs/promises';
 import sharp from 'sharp';
 import {startTestServer} from '../helpers/runtime.mjs';
-import {defaultProducts, chartFor,cats} from '../../src/app/lib/catalog.ts';
+import {defaultProducts, sizesForInventory,cats} from '../../src/app/lib/catalog.ts';
 
 let server;
 before(async () => {server = await startTestServer();}, {timeout: 180000});
 after(async () => {await server?.stop();});
 const product = defaultProducts[0];
-const variant = {id: product.id, size: chartFor(product)[0].size, color: 'مشکی'};
+const variant = {id: product.id, size: sizesForInventory(product)[0], color: 'مشکی'};
 const recipient = {name: 'خریدار آزمایشی', phone: '09123456789', address: 'نشانی آزمایشی تهران', delivery: {province: 'تهران', city: 'تهران', kind: 'شهر', district: '', postal: '1234567890', unit: '۱۲'}};
 const admin = (path, body) => server.request('/api/store/admin/' + path, {method: body === undefined ? 'GET' : 'POST', body, cookie: server.adminCookie});
 const customer = (path, body) => server.request('/api/store/customer/' + path, {method: body === undefined ? 'GET' : 'POST', body, cookie: server.customerCookie});
@@ -108,7 +108,7 @@ test('quotes and orders use server prices, discounts, shipping and retry-safe st
 test('checkout rejects incomplete addresses and rolls back multi-item inventory failures', async () => {
   assert.equal((await customer('order', {items: [{...variant, qty: 1}], recipient: {...recipient, delivery: undefined}})).response.status, 400);
   const second = defaultProducts[1];
-  const result = await customer('order', {items: [{...variant, qty: 1}, {id: second.id, size: chartFor(second)[0].size, color: 'مشکی', qty: 99}], recipient, clientRequestId: randomUUID()});
+  const result = await customer('order', {items: [{...variant, qty: 1}, {id: second.id, size: sizesForInventory(second)[0], color: 'مشکی', qty: 99}], recipient, clientRequestId: randomUUID()});
   assert.equal(result.response.status, 409);
   assert.equal((await server.database.query('SELECT quantity FROM shop_inventory WHERE product_id=$1 AND size=$2 AND color=$3', [variant.id, variant.size, variant.color])).rows[0].quantity, 5);
   assert.equal((await customer('data', {favorites: [{id: 'bad'}]})).response.status, 400);
@@ -129,19 +129,11 @@ test('reviews survive separate requests and appear publicly only after admin app
   assert.equal((await server.request('/api/store/reviews', {method: 'POST', body: review, cookie: server.customerCookie})).response.status, 409);
 });
 
-test('wholesale requests calculate the server pack price and are visible to admins across sessions', async () => {
-  const body = {productId: product.id, qty: 2, shop: 'بوتیک آزمایشی', phone: '۰۹۱۲۳۴۵۶۷۸۹', city: 'تهران', note: 'درخواست بررسی موجودی', total: 1, price: 1};
-  const result = await server.request('/api/store/wholesale-requests', {method: 'POST', body});
-  assert.equal(result.response.status, 200, JSON.stringify(result.value));
-  assert.equal(result.value.total, 2396000);
-  assert.equal(result.value.phone, '09123456789');
-  assert.equal(result.value.lines[0].unit, 1198000);
-  const requests = await admin('wholesale-requests');
-  assert.ok(requests.value.items.some(request => request.id === result.value.id));
-  assert.equal((await admin('wholesale-requests', {id: result.value.id, status: 'در حال بررسی'})).response.status, 200);
-  assert.equal((await server.request('/api/store/wholesale-requests', {method: 'POST', body: {...body, qty: 11}})).response.status, 409);
-  const pack = (await server.request('/api/store/wholesale/packs')).value[product.id];
-  assert.equal(pack.stock, 10, 'a quote does not reserve inventory');
+test('new wholesale requests and public pack sales are disabled; historical admin data is preserved', async () => {
+  const body={productId:product.id,qty:2,shop:'test',phone:'09123456789',city:'test'};
+  assert.equal((await server.request('/api/store/wholesale-requests',{method:'POST',body})).response.status,410);
+  assert.deepEqual((await server.request('/api/store/wholesale/packs')).value,{});
+  assert.equal((await admin('wholesale-packs')).value[product.id].stock,10);
 });
 
 test('SEO returns actual 404s, private noindex, current sitemap and correctly priced product data', async () => {
@@ -150,8 +142,7 @@ test('SEO returns actual 404s, private noindex, current sitemap and correctly pr
     assert.equal(response.status, 404, path);
   }
   const custom = await fetch(server.baseURL + '/category/new-collection');
-  assert.equal(custom.status, 200);
-  assert.match(await custom.text(), /مجموعه جدید/);
+  assert.equal(custom.status,404);
   const account = await fetch(server.baseURL + '/account');
   assert.match(await account.text(), /name="robots" content="[^"]*noindex/);
   const detail = await fetch(server.baseURL + '/product/' + product.id);
@@ -165,13 +156,8 @@ test('SEO returns actual 404s, private noindex, current sitemap and correctly pr
   // A configured category with no real products and demo products must not be indexed.
   assert.ok(!xml.includes('/category/new-collection'));
   assert.ok(xml.includes('/product/' + product.id));
-  assert.ok(xml.includes('/wholesale/' + product.id));
-  const wholesale=await fetch(server.baseURL+'/wholesale/'+product.id);
-  assert.equal(wholesale.status,200);
-  const wholesaleHtml=await wholesale.text();
-  assert.ok(wholesaleHtml.includes('"price":11980000'));
-  assert.ok(wholesaleHtml.includes('"sku":"'+product.id+'-wholesale"'));
-  assert.equal((await fetch(server.baseURL+'/wholesale/'+defaultProducts[1].id)).status,404);
+  assert.ok(!xml.includes('/wholesale/'));
+  assert.equal((await fetch(server.baseURL+'/wholesale/'+product.id)).status,404);
   assert.ok(!xml.includes('/product/' + defaultProducts[1].id));
   const demoHtml = await (await fetch(server.baseURL + '/product/' + defaultProducts[1].id)).text();
   assert.match(demoHtml, /name="robots" content="[^"]*noindex/);
@@ -182,7 +168,7 @@ test('SEO returns actual 404s, private noindex, current sitemap and correctly pr
 test('database migrations can be repeated without losing orders, uploads or reviews', async () => {
   const directory = new URL('../../db/', import.meta.url);
   const names = (await readdir(directory)).filter(name => /^\d+.*\.sql$/.test(name)).sort();
-  const expected = {shop_orders: 1, shop_media: 2, shop_reviews: 1, shop_wholesale_requests: 1};
+  const expected = {shop_orders: 1, shop_media: 2, shop_reviews: 1, shop_wholesale_requests: 0};
   const snapshots = new Map();
   for (const [table, count] of Object.entries(expected)) {
     const {rows} = await server.database.query(`SELECT * FROM ${table} ORDER BY id`);

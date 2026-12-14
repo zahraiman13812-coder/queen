@@ -1,36 +1,35 @@
-import {activeCategories,visibleCatalog} from '../app/lib/category-visibility.mjs';
+import {visibleCatalog} from '../app/lib/category-visibility.mjs';
 import {cache} from 'react';
 import {readDocument} from './db';
 import {cleanSiteContent,validBanners,isRecord} from './validation.mjs';
-import {cats,defaultProducts,type CatalogProduct} from '../app/lib/catalog';
+import {fixedCategories,defaultProducts,type CatalogProduct} from '../app/lib/catalog';
 import type {SiteContent} from '../app/components/site-content';
 import {defaultTheme,normalizeSiteTheme} from '../app/lib/site-theme';
-import {validWholesalePacks,type PackMap} from '../app/lib/wholesale-packs.mjs';
+import {type PackMap} from '../app/lib/wholesale-packs.mjs';
 import {getSiteBanners} from '../app/lib/site-banners';
 
 const defaultContent:SiteContent={texts:{},images:{},links:{},pageTexts:{},showBenefits:true,hiddenSections:[],theme:defaultTheme};
 /** Resolve legacy hero overrides before dropping obsolete navigation link fields. */
 export function publicSiteContent(saved:Record<string,unknown>):SiteContent{
   const legacySource={...saved,banners:validBanners(saved.banners)?saved.banners:undefined} as Partial<SiteContent>;
-  return {...defaultContent,...cleanSiteContent(saved),banners:getSiteBanners(legacySource),theme:normalizeSiteTheme(isRecord(saved.theme)?saved.theme:undefined)} as SiteContent;
+  return {...defaultContent,...cleanSiteContent(saved),categoryItems:fixedCategories(Array.isArray(saved.categoryItems)?saved.categoryItems:undefined),banners:getSiteBanners(legacySource),theme:normalizeSiteTheme(isRecord(saved.theme)?saved.theme:undefined)} as SiteContent;
 }
 export function catalogFallback():CatalogProduct[]{return process.env.NODE_ENV==='production'?[]:defaultProducts;}
 export function isDemoProduct(product:CatalogProduct){return product.desc.includes('تصویر و مشخصات این محصول نمایشی است.');}
 export const loadStorefront=cache(async()=>{
   try{
-    const [products,saved,rawPacks]=await Promise.all([
+    const [products,saved]=await Promise.all([
       readDocument<CatalogProduct[]>('catalog',catalogFallback()),
       readDocument<Record<string,unknown>>('content',{}),
-      readDocument<unknown>('wholesale_packs',{}),
     ]);
     const content=publicSiteContent(saved);
-    const allCategories=content.categoryItems??cats.map(([id,name,image])=>({id,name,image:`/images/categories/${image}`,active:true}));
-    const categories=activeCategories(allCategories);
-    const publishedProducts=visibleCatalog(products,allCategories);
-    const packs:PackMap=validWholesalePacks(rawPacks)?Object.fromEntries(Object.entries(rawPacks).filter(([,pack])=>pack.enabled)):{};
+    const allCategories=fixedCategories(content.categoryItems);
+    const categories=allCategories;
+    const publishedProducts=visibleCatalog(products,Array.isArray(saved.categoryItems)?saved.categoryItems:[]);
+    const packs:PackMap={};
     return {products:publishedProducts,content,categories,packs,available:true};
   }catch{
-    return {products:catalogFallback(),content:defaultContent,packs:{} as PackMap,categories:cats.map(([id,name,image])=>({id,name,image:`/images/categories/${image}`})),available:false};
+    return {products:catalogFallback(),content:defaultContent,packs:{} as PackMap,categories:fixedCategories(),available:false};
   }
 });
 
@@ -44,7 +43,7 @@ export function siteOrigin():URL|undefined{
   }catch{return;}
 }
 
-export const publicTitles:Record<string,string>={shop:'فروشگاه',about:'درباره ما',contact:'تماس با ما',faq:'سوالات متداول',shipping:'ارسال سفارش',returns:'بازگشت کالا',privacy:'حریم خصوصی',terms:'شرایط استفاده','size-guide':'راهنمای سایز',wholesale:'فروش به همکار'};
+export const publicTitles:Record<string,string>={shop:'فروشگاه',about:'درباره ما',contact:'تماس با ما',faq:'سوالات متداول',shipping:'ارسال سفارش',returns:'بازگشت کالا',privacy:'حریم خصوصی',terms:'شرایط استفاده','size-guide':'راهنمای سایز'};
 export const privateTitles:Record<string,string>={tracking:'پیگیری سفارش',admin:'مدیریت محصولات',compare:'مقایسه محصولات',cart:'سبد خرید',checkout:'تکمیل سفارش',account:'حساب کاربری',favorites:'علاقه‌مندی‌ها',login:'ورود',register:'عضویت',user:'حساب کاربری',search:'جستجوی محصولات'};
 export const isPublicRoute=(route:string)=>Object.prototype.hasOwnProperty.call(publicTitles,route);
 export function recognizedRoute(slug:string[],snapshot:Awaited<ReturnType<typeof loadStorefront>>){
@@ -52,9 +51,9 @@ export function recognizedRoute(slug:string[],snapshot:Awaited<ReturnType<typeof
   const [route,sub]=slug;
   if(slug.length===1)return isPublicRoute(route)||Object.prototype.hasOwnProperty.call(privateTitles,route);
   if(slug.length!==2)return false;
-  if(route==='account')return ['profile','orders','addresses','measurements','styles'].includes(sub);
+  if(route==='account')return ['profile','orders','addresses','measurements'].includes(sub);
   if(route==='product')return !snapshot.available||snapshot.products.some(product=>product.id===sub);
-  if(route==='wholesale')return !snapshot.available||Boolean(snapshot.packs[sub]?.enabled&&snapshot.products.some(product=>product.id===sub));
-  if(route==='category')return !snapshot.available||snapshot.categories.some(category=>category.id===sub);
+  if(route==='wholesale')return false;
+  if(route==='category')return snapshot.categories.some(category=>category.id===sub);
   return false;
 }

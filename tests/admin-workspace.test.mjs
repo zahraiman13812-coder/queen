@@ -23,13 +23,13 @@ test('content settings are connected to the public store',()=>{
 
 test('admin uses inline image selection, page text scopes, and durable review moderation',()=>{
   const source=read('components/admin-workspace.tsx');
-  for(const tab of ['dashboard','products','orders','texts','links','contact','customers','wholesale','reviews'])assert.ok(source.includes(`'${tab}'`),tab);
+  for(const tab of ['dashboard','products','orders','texts','links','contact','customers','reviews'])assert.ok(source.includes(`'${tab}'`),tab);
   assert.doesNotMatch(source,/\['(?:media|gallery)'|tab==='(?:media|gallery)'/);
   assert.match(source,/<ImagePicker/);
   assert.match(source,/pageTexts/);
   assert.match(source,/textPages/);
   assert.match(source,/admin\/reviews/);
-  assert.match(source,/admin\/wholesale-requests/);
+  assert.doesNotMatch(source,/admin\/wholesale-requests|مدیریت جین‌های همکاری|درخواست‌های همکاری/);
   assert.doesNotMatch(source,/diba-reviews-v1|diba-wholesale-requests-v1|localStorage/);
   assert.match(read('lib/text-pages.ts'),/درباره/);
 });

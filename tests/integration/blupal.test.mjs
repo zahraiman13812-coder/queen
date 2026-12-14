@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {startTestServer} from '../helpers/runtime.mjs';
-import {defaultProducts,chartFor} from '../../src/app/lib/catalog.ts';
+import {defaultProducts,sizesForInventory} from '../../src/app/lib/catalog.ts';
 import {bluFee} from '../../src/app/lib/blupal.ts';
 
 test('BluPal fee, owner, verification, duplicate notifications and stock recovery',async()=>{
@@ -10,7 +10,7 @@ test('BluPal fee, owner, verification, duplicate notifications and stock recover
   const s=await startTestServer({mockBlu:true});
   try{
     const p=defaultProducts[0];
-    const items=[{id:p.id,size:chartFor(p)[0].size,color:'مشکی',qty:1}];
+    const items=[{id:p.id,size:sizesForInventory(p)[0],color:'مشکی',qty:1}];
     const stock=async()=>Number((await s.database.query('SELECT quantity FROM shop_inventory WHERE product_id=$1 AND size=$2 AND color=$3',[p.id,items[0].size,items[0].color])).rows[0].quantity);
     const recipient={name:'خریدار تست پرداخت',phone:'00000000000',address:'نشانی آزمایشی؛ ارسال واقعی ندارد.',delivery:{province:'تهران',city:'تهران',kind:'شهر',district:'',postal:'0000000000',unit:'آزمایشی'}};
     const post=(path,body)=>s.request('/api/store/customer/'+path,{method:'POST',cookie:s.customerCookie,body});

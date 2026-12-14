@@ -2,7 +2,7 @@ import {after, before, test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {startTestServer} from '../helpers/runtime.mjs';
-import {defaultProducts, chartFor} from '../../src/app/lib/catalog.ts';
+import {defaultProducts, sizesForInventory} from '../../src/app/lib/catalog.ts';
 import {orderPrintUrl} from '../../src/app/lib/orders.ts';
 
 let server, orders;
@@ -12,7 +12,7 @@ before(async () => {
   const recipient = {name: 'گیرنده نمونه', phone: '09123456789', address: 'نشانی خصوصی گیرنده', delivery: {province: 'تهران', city: 'تهران', kind: 'شهر', district: '', postal: '1234567890', unit: '۱۲'}};
   orders = [];
   for (const qty of [2, 1]) {
-    const result = await server.request('/api/store/customer/order', {method: 'POST', cookie: server.customerCookie, body: {items: [{id: product.id, size: chartFor(product)[0].size, color: 'مشکی', qty}], recipient, clientRequestId: randomUUID()}});
+    const result = await server.request('/api/store/customer/order', {method: 'POST', cookie: server.customerCookie, body: {items: [{id: product.id, size: sizesForInventory(product)[0], color: 'مشکی', qty}], recipient, clientRequestId: randomUUID()}});
     assert.equal(result.response.status, 200, JSON.stringify(result.value));
     orders.push(result.value);
   }

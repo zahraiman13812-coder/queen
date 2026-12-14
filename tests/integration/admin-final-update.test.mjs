@@ -43,13 +43,14 @@ test('review deletion removes the database row',async()=>{
  assert.equal((await call('admin/reviews',{id,action:'delete'})).response.status,200);
  assert.equal((await server.database.query('SELECT id FROM shop_reviews WHERE id=$1',[id])).rows.length,0);
 });
-test('disabling a category removes its products from public catalog but not admin inventory; deletion guarded',async()=>{
+test('disabling category products preserves its fixed category link and admin inventory',async()=>{
  const id=defaultProducts[0].cat;const categoryItems=cats.map(([key,name,image])=>({id:key,name,image:'/images/categories/'+image,active:key!==id}));
  const content={texts:{},images:{},links:{},showBenefits:true,hiddenSections:[],categoryItems};
  assert.equal((await call('admin/content',content)).response.status,200);
  assert.equal((await call('catalog')).value.some(p=>p.cat===id),false);
  assert.equal((await call('admin/catalog')).value.some(p=>p.cat===id),true);
- assert.equal((await call('admin/content',{...content,categoryItems:categoryItems.filter(c=>c.id!==id)})).response.status,409);
+ assert.equal((await call('admin/content',{...content,categoryItems:categoryItems.filter(c=>c.id!==id)})).response.status,200);
+ assert.equal((await call('content')).value.categoryItems.length,7);
  assert.equal((await call('admin/content',{...content,categoryItems:categoryItems.map(c=>({...c,active:true}))})).response.status,200);
  assert.equal((await call('catalog')).value.some(p=>p.cat===id),true);
 });
