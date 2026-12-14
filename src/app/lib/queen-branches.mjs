@@ -1,0 +1,4 @@
+/** Exactly three shared-store contact slots; no invented addresses or numbers. */
+export function emptyBranches(){return Array.from({length:3},(_,i)=>({name:`شعبه ${i+1}`.replace(/[0-9]/g,c=>'۰۱۲۳۴۵۶۷۸۹'[Number(c)]),address:'',phone:'',hours:''}));}
+export function validBranches(value){return Array.isArray(value)&&value.length===3&&value.every(b=>b&&typeof b==='object'&&!Array.isArray(b)&&typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=80&&typeof b.address==='string'&&b.address.length<=500&&typeof b.phone==='string'&&b.phone.length<=40&&typeof b.hours==='string'&&b.hours.length<=120);}
+export function normalizeBranches(value){return validBranches(value)?value.map(({name,address,phone,hours})=>({name:name.trim(),address:address.trim(),phone:phone.trim(),hours:hours.trim()})):emptyBranches();}

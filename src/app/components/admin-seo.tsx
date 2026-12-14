@@ -1,0 +1,5 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {storeApi} from '../lib/server-api';
+type Security={https:boolean;sessionSecret:boolean;production:boolean;testDisabled:boolean;database:boolean};
+export function AdminSecurityStatus(){const [status,setStatus]=useState<Security|null>(null),[error,setError]=useState('');useEffect(()=>{let active=true;storeApi<Security>('admin/security-status').then(v=>{if(active)setStatus(v)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[]);return <section className="form"><h3>وضعیت تنظیمات امنیتی سرور</h3>{status?<ul>{(Object.entries({https:'نشانی HTTPS تنظیم شده',sessionSecret:'کلید نشست با طول کافی',production:'حالت انتشار',testDisabled:'خرید آزمایشی غیرفعال',database:'ارتباط دیتابیس'}) as [keyof Security,string][]).map(([key,label])=><li key={key}>{label}: {status[key]?'آماده':'نیازمند بررسی'}</li>)}</ul>:<p role="status">{error||'در حال بررسی…'}</p>}<p>کنترل دسترسی در سرور، محدودیت تلاش ورود و بررسی مبدأ درخواست برقرار است. تغییر رمز مدیر نشست‌های قبلی مدیر را باطل می‌کند. این بررسی جایگزین آزمون امنیت عملی نیست.</p></section>}

@@ -1,0 +1,25 @@
+/* Queen identity: chocolate, bronze, gold, sand, ivory. */
+:root{--navy:#542B13;--ink:#542B13;--accent:#B87A35;--paper:#FAF3E9;--line:#E8D5C0;--queen-brown:#75401F;--queen-gold:#D4A56D;--queen-muted:#75401F;--muted:#75401F}
+body,.site-content-root{background:var(--paper);color:var(--ink)}
+.topline{background:#542B13;color:#FAF3E9}
+.header-inner{background:#FAF3E9}.logo img{width:132px;height:96px;object-fit:contain}.footer-logo{background:#FAF3E9;padding:6px}
+.hero{border:1px solid #E8D5C0;background:#FAF3E9;isolation:isolate;overflow:hidden;border-radius:20px}
+.hero .hero-slide{position:relative;display:block;min-height:0;aspect-ratio:16/7;background:#FAF3E9}
+.hero .hero-single-image{width:100%;height:100%;position:absolute;inset:0}
+.hero .hero-banner{width:100%;height:100%;display:block;object-fit:cover}
+.queen-hero-copy{position:absolute;z-index:1;inset-inline-end:0;top:50%;transform:translateY(-50%);width:48%;padding:clamp(12px,4vw,58px);text-align:right;direction:rtl;color:#542B13}
+.queen-kicker{display:block;color:#75401F;font-family:Georgia,serif;font-size:clamp(9px,1.3vw,16px);letter-spacing:.16em;direction:ltr;text-align:right}
+.queen-hero-copy h2{font-size:clamp(22px,4vw,54px);line-height:1.45;margin:8px 0;color:#542B13;font-weight:800}
+.queen-hero-copy p{font-size:clamp(13px,1.7vw,22px);color:#75401F;margin:0 0 20px}
+.queen-hero-cta{display:inline-flex;align-items:center;gap:10px;background:#542B13;color:#FAF3E9;border-radius:8px;padding:10px 22px;font-weight:700}
+.hero .hero-prev,.hero .hero-next,.hero .hero-pause{z-index:3}.hero .dots{z-index:4}
+.queen-branches{padding:24px;background:#FAF3E9;border:1px solid #E8D5C0;border-radius:18px}
+.queen-branch-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.queen-branch-card{position:relative;padding:22px;background:white;border:1px solid #E8D5C0;border-radius:14px;min-width:0;overflow-wrap:anywhere}
+.queen-branch-icon{width:44px;height:44px;background:#E8D5C0;color:#542B13;display:grid;place-items:center;border-radius:50%}
+.queen-branch-number{position:absolute;top:22px;left:22px;color:#75401F;font-size:18px;font-weight:700}
+.queen-branch-card h3{margin:13px 0 5px;color:#542B13;font-size:18px}.queen-branch-card p{margin:5px 0;color:#75401F;font-size:13px}.queen-branch-detail,.queen-branch-card a{display:flex;align-items:center;gap:8px}.queen-branch-card a{margin-top:12px;font-weight:700;color:#75401F}
+.queen-empty{padding:10px 22px;color:inherit;text-align:center}.special-section .queen-empty{color:#FAF3E9}
+@media(max-width:700px){.logo img{width:82px;height:64px}.hero{border-radius:12px}.hero .hero-slide{aspect-ratio:16/9}.queen-hero-copy{width:53%;padding:10px 18px}.queen-hero-copy h2{font-size:clamp(16px,4.3vw,25px);margin:5px 0}.queen-hero-copy p{font-size:11px;margin-bottom:7px}.queen-hero-cta{font-size:10px;padding:4px 9px;gap:4px}.queen-hero-cta svg{width:12px}.hero .hero-prev,.hero .hero-next{width:25px;height:25px}.queen-branches{padding:13px}.queen-branch-grid{grid-template-columns:1fr;gap:9px}.queen-branch-card{padding:14px}.queen-branch-number{top:14px;left:14px}}
+
+.hero .hero-slide .hero-banner{width:100%;height:100%;max-height:none;aspect-ratio:auto!important;object-fit:fill}
