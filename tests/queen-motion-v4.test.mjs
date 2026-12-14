@@ -35,14 +35,14 @@ test('3D card uses existing animated article and keeps product buying controls, 
  assert.match(card,/onFocusCapture=/);
  assert.doesNotMatch(card,/preventDefault|setPointerCapture|setState/);
 });
-test('collection uses real published products with category fallback, preserves banners and supports stopping motion',()=>{
+test('collection uses real published products without category fallback, preserves banners and supports stopping motion',()=>{
  const source=read('src/app/store.tsx'),collection=read('src/app/components/queen-collection-motion.tsx'),css=read('src/app/queen-motion.css');
- assert.match(source,/visible\('queenMotion'\)&&<QueenCollectionMotion products=\{products\} categories=\{homeCategories\}/);
+ assert.match(source,/visible\('queenMotion'\)&&<QueenCollectionMotion products=\{products\}\//);
  assert.match(source,/activeBanner.desktopImage/);
  assert.match(collection,/products.filter\(p=>!p.desc.includes/);
- assert.match(collection,/categories.filter\(c=>c.active!==false\)/);
+ assert.doesNotMatch(collection,/categories\.filter|HomeCategory/);
  assert.match(collection,/\/product\/\$\{encodeURIComponent\(p.id\)\}/);
- assert.match(collection,/\/category\/\$\{encodeURIComponent\(c.id\)\}/);
+ assert.doesNotMatch(collection,/\/category\//);
  assert.match(collection,/data-direction=\{index===0\?'forward':'backward'\}/);
  assert.match(collection,/aria-pressed=\{paused\}/);
  assert.match(collection,/document.hidden/);

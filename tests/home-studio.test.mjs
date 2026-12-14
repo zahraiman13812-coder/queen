@@ -7,7 +7,7 @@ test('homepage removes the style studio and retains product rails without recent
   const source=read('src/app/store.tsx');
   assert.doesNotMatch(source,/<StyleBuilder|<QueenBranches|wholesale-home|brand-strip/);
   assert.doesNotMatch(source,/<StyleGallery|محصولات اخیراً بازدیدشده|setRecent|recordVisit/);
-  assert.match(source,/queen-category-grid/);
+  assert.doesNotMatch(source,/queen-category-grid/);
   assert.match(source,/arrivalsRef=useRef/);
   assert.match(source,/special-products arrivals-products/);
   assert.doesNotMatch(source,/localStorage.setItem\('dibaroj-recent'/);
@@ -24,10 +24,11 @@ test('studio uses actual in-stock size and color combinations, retaining failed 
   assert.match(source,/<MoneyInput/);
 });
 
-test('homepage shows seven fixed categories in a grid with editable images',()=>{
+test('homepage grid is removed while shop categories and editable images remain',()=>{
   const store=read('src/app/store.tsx');
   const admin=read('src/app/components/admin-workspace.tsx');
   assert.match(store,/homeCategories\.map/);
+  assert.doesNotMatch(store,/categories-section|queen-category-grid/);
   assert.doesNotMatch(store,/category-arrow|categoriesRef/);
   assert.match(admin,/tab==='categories'/);
   assert.doesNotMatch(admin,/افزودن دسته‌بندی/);assert.match(admin,/fixedCategories/);
