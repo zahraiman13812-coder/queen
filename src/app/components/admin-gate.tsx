@@ -10,15 +10,26 @@ import './admin-content.css';
 
 type Props=ComponentProps<typeof AdminWorkspace>;
 
+// Include the failed endpoint and HTTP status, never credentials or response headers.
+async function adminRead<T>(path:string):Promise<T>{
+  try{return await storeApi<T>(path);}
+  catch(cause){
+    const detail=cause instanceof StoreApiError?`${cause.message} (HTTP ${cause.status})`:'خطا در ارتباط با سرور';
+    // Only the session endpoint may treat a 401 as the normal signed-out state.
+    if(path==='admin/session'&&cause instanceof StoreApiError&&cause.status===401)throw cause;
+    throw new Error(`${detail} [/api/store/${path}]`);
+  }
+}
+
 export default function AdminGate(){
   const [auth,setAuth]=useState(false),[checking,setChecking]=useState(true),[busy,setBusy]=useState(false);
   const [staffRole,setStaffRole]=useState<NonNullable<Props['role']>>('owner');
   const [password,setPassword]=useState(''),[visible,setVisible]=useState(false),[error,setError]=useState('');
   const [products,setProducts]=useState<CatalogProduct[]>([]),[orders,setOrders]=useState<Props['orders']>([]),[customers,setCustomers]=useState<Props['customers']>([]);
   const load=useCallback(async()=>{
-    const access=await storeApi<{role:NonNullable<Props['role']>}>('admin/session');setStaffRole(access.role);
+    const access=await adminRead<{role:NonNullable<Props['role']>}>('admin/session');setStaffRole(access.role);
     const [catalog,allOrders,allCustomers]=await Promise.all([
-      storeApi<CatalogProduct[]>(access.role==='support'?'catalog':'admin/catalog'),['owner','support','site_admin'].includes(access.role)?storeApi<Props['orders']>('admin/orders'):Promise.resolve([] as Props['orders']),['owner','support','site_admin'].includes(access.role)?storeApi<Props['customers']>('admin/customers'):Promise.resolve([] as Props['customers']),
+      adminRead<CatalogProduct[]>(access.role==='support'?'catalog':'admin/catalog'),['owner','support','site_admin'].includes(access.role)?adminRead<Props['orders']>('admin/orders'):Promise.resolve([] as Props['orders']),['owner','support','site_admin'].includes(access.role)?adminRead<Props['customers']>('admin/customers'):Promise.resolve([] as Props['customers']),
     ]);
     setProducts(catalog);setOrders(allOrders);setCustomers(allCustomers);setAuth(true);
   },[]);
@@ -53,7 +64,7 @@ export default function AdminGate(){
   const login=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();if(busy)return;setBusy(true);setError('');
     try{await storeApi('admin/login','POST',{password});await load();setPassword('');setVisible(false);}
-    catch(cause){setError((cause as Error).message);}
+    catch(cause){setError(cause instanceof StoreApiError?`${cause.message} [/api/store/admin/login] (HTTP ${cause.status})`:(cause as Error).message);}
     finally{setBusy(false);}
   };
   const refreshOrders=async()=>{
@@ -73,7 +84,7 @@ export default function AdminGate(){
           <button type="button" className="admin-password-toggle" disabled={busy} aria-label={visible?'پنهان کردن رمز مدیریت':'نمایش رمز مدیریت'} aria-pressed={visible} onClick={()=>setVisible(current=>!current)}>{visible?<EyeOff size={20}/>:<Eye size={20}/>}</button>
         </div>
         <button className="primary admin-login-submit" disabled={busy}>{busy&&<LoaderCircle className="admin-loading-icon" size={18}/>} {busy?'در حال ورود…':'ورود به پنل مدیریت'}</button>
-        <p id="admin-login-error" className="admin-login-error" role="alert" aria-live="polite">{error}</p>
+        <p id="admin-login-error" className="admin-login-error" role="alert" aria-live="polite">{error}</p>{error&&<button type="button" className="outline" disabled={busy} onClick={()=>window.location.reload()}>بارگذاری مجدد پنل</button>}
       </form>
       <Link href="/" className="admin-login-back"><ArrowRight size={17}/>بازگشت به فروشگاه</Link>
     </section>
