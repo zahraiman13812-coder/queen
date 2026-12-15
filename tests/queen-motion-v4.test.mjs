@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {productTilt,collectionProgress,tiltTransform} from '../src/app/lib/queen-motion.mjs';
+import {fixedCategories} from '../src/app/lib/catalog.ts';
 import {validSiteContent,cleanSiteContent} from '../src/server/validation.mjs';
 const read=path=>readFileSync(path,'utf8');
 
@@ -35,15 +36,14 @@ test('3D card uses existing animated article and keeps product buying controls, 
  assert.match(card,/onFocusCapture=/);
  assert.doesNotMatch(card,/preventDefault|setPointerCapture|setState/);
 });
-test('collection uses real published products with category fallback, preserves banners and supports stopping motion',()=>{
+test('collection always uses category artwork, preserves banners and supports stopping motion',()=>{
  const source=read('src/app/store.tsx'),collection=read('src/app/components/queen-collection-motion.tsx'),css=read('src/app/queen-motion.css');
  assert.match(source,/visible\('queenMotion'\)&&<QueenCollectionMotion products=\{products\} categories=\{homeCategories\}/);
  assert.match(source,/activeBanner.desktopImage/);
- assert.match(collection,/products.filter\(p=>!p.desc.includes/);
+ assert.doesNotMatch(collection,/products\.filter|products\.map|\/product\//);
  assert.match(collection,/categories.filter\(c=>c.active!==false\)/);
- assert.match(collection,/\/product\/\$\{encodeURIComponent\(p.id\)\}/);
  assert.match(collection,/\/category\/\$\{encodeURIComponent\(c.id\)\}/);
- assert.match(collection,/data-direction=\{index===0\?'forward':'backward'\}/);
+ assert.match(collection,/data-direction=\{index%2===0\?'forward':'backward'\}/);
  assert.match(collection,/aria-pressed=\{paused\}/);
  assert.match(collection,/document.hidden/);
  assert.match(collection,/cancelAnimationFrame/);
@@ -77,4 +77,23 @@ test('stagger is progressive enhancement, disconnects when revealed, and preserv
  assert.match(collection,/queen-parallax-gallery/);
  assert.match(collection,/categories.filter\(c=>c.active!==false\)/);
  assert.ok(collection.indexOf('<QueenFloatingBag/>')<collection.indexOf('className="queen-parallax-gallery"'));
+});
+
+test('all seven active categories retain the image selected by the administrator, including media uploads',()=>{
+ const customImage='/api/media/12345678-1234-1234-1234-123456789abc';
+ const categories=fixedCategories([{id:'sneakers',image:customImage,active:true}]);
+ assert.equal(categories.length,7);
+ assert.equal(categories.find(c=>c.id==='sneakers').image,customImage);
+ const content={texts:{},images:{},links:{},hiddenSections:[],showBenefits:true,categoryItems:categories};
+ assert.equal(validSiteContent(content),true);
+ assert.deepEqual(cleanSiteContent(content).categoryItems,categories);
+ const collection=read('src/app/components/queen-collection-motion.tsx');
+ assert.match(collection,/categories\.filter\(c=>c\.active!==false\)\.map\(c=>\(\{id:c\.id,title:c\.name,image:c\.image,href:/);
+ assert.match(collection,/Math\.ceil\(items\.length\/3\)/);
+ assert.match(collection,/items\.slice\(index\*3,index\*3\+3\)/);
+ assert.match(collection,/<StoreImage src=\{item\.image\} alt="" resolveOverrides=\{false\}/);
+ assert.doesNotMatch(collection,/\.slice\(0,6\)|isQueenDemoId|products\.filter/);
+ const admin=read('src/app/components/admin-workspace.tsx');
+ assert.match(admin,/categoryItems:fixedCategories\(current\.categoryItems\)\.map\(item=>item\.id===category\.id\?\{\.\.\.item,image:value\}:item\)/);
+ assert.match(read('src/app/store.tsx'),/homeCategories:HomeCategory\[\]=fixedCategories\(settings\.categoryItems\)/);
 });

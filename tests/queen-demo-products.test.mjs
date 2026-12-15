@@ -48,10 +48,10 @@ test('demo mode does not advertise fictitious inventory to search engines',()=>{
  assert.match(read('src/server/storefront.ts'),/isQueenDemoId\(product.id\)\|\|product.desc.includes/);
 });
 
-test('demo presentation restores the category parallax gallery without adding a notice above the hero',()=>{
+test('category parallax gallery stays independent of all products without adding a notice above the hero',()=>{
  const store=read('src/app/store.tsx'),collection=read('src/app/components/queen-collection-motion.tsx');
- assert.match(collection,/products\.filter\(p=>!p\.desc\.includes\([^)]*\)&&!isQueenDemoId\(p\.id\)\)/);
- assert.match(collection,/actual\.length\?actual\.map[\s\S]*?:categories\.filter\(c=>c\.active!==false\)\.slice\(0,6\)/);
+ assert.doesNotMatch(collection,/products\.filter|products\.map|isQueenDemoId|\/product\//);
+ assert.match(collection,/categories\.filter\(c=>c\.active!==false\)\.map/);
  assert.ok(queenDemoProducts.every(product=>isQueenDemoId(product.id)));
  assert.match(collection,/<QueenFloatingBag\/>/);
  assert.match(store,/<h1 className="storefront-heading">[\s\S]*?<\/h1>\{visible\('hero'\)&&activeBanner&&<section className="hero"/);
